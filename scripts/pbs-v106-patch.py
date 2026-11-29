@@ -823,7 +823,7 @@ if start >= 0:
 
 # Insert Ramadan toggle in widget settings.
 if "ramadanModeChoice" not in s:
-    anchor = "        skinLabels.run();\\n"
+    anchor = "        skinLabels.run();"
     add = """        skinLabels.run();
         TextView ramadanModeChoice = findViewById(R.id.ramadanModeChoice);
         Runnable ramadanLabel = () -> ramadanModeChoice.setText("Mode Ramadan otomatis: "
