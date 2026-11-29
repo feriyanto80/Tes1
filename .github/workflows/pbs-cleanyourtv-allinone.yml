@@ -118,10 +118,10 @@ jobs:
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           ls "$SDK/platforms" "$SDK/build-tools" || true
-          if [ ! -d "$SDK/platforms/android-37" ]; then
+          if [ ! -d "$SDK/platforms/android-37" ] && [ ! -d "$SDK/platforms/android-37.0" ]; then
             SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n1)"
             test -x "$SDKMANAGER"
-            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37"
+            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37.0"
           fi
           BT="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -n1)"
           test -x "$BT"
