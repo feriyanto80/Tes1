@@ -40,8 +40,8 @@ jobs:
           DONOR=e1170ce1fd4379c3270a6b63b04ee47d043a969f
           P=launcher/app/src/main
           J=$P/java/com/gathin/tvhome
-          git diff --binary "$BASE" "$DONOR" -- "$J/Adzan.java" "$J/AdzanPicker.java" "$J/AdzanReceiver.java" "$J/Badges.java" "$J/FootballSource.java" "$J/GeminiSetup.java" "$J/HomeWidgets.java" "$J/LauncherSettingsActivity.java" "$J/MainActivity.java" "$J/MonthView.java" "$J/PrayerLocationPicker.java" "$J/PrayerTimes.java" "$J/TeamPicker.java" "$J/ThemeFiles.java" "$J/WidgetStyle.java" "$J/Config.java" "$P/AndroidManifest.xml" "$P/res" ':!launcher/app/src/main/res/layout/activity_theme_picker.xml' > /tmp/extensions.patch
-          git apply --3way /tmp/extensions.patch
+          git diff --binary "$BASE" "$DONOR" -- "$J/Adzan.java" "$J/AdzanPicker.java" "$J/AdzanReceiver.java" "$J/Badges.java" "$J/FootballSource.java" "$J/GeminiSetup.java" "$J/HomeWidgets.java" "$J/LauncherSettingsActivity.java" "$J/MonthView.java" "$J/PrayerLocationPicker.java" "$J/PrayerTimes.java" "$J/TeamPicker.java" "$J/ThemeFiles.java" "$J/WidgetStyle.java" "$J/Config.java" "$P/AndroidManifest.xml" "$P/res" ':!launcher/app/src/main/res/layout/activity_theme_picker.xml' > /tmp/extensions.patch
+          git apply --3way --whitespace=fix /tmp/extensions.patch
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -67,8 +67,37 @@ jobs:
           if m:
               s=re.sub(r'<integer name="columns">.*?</integer>',m.group(0),s)
           x.write_text(s)
+          # Port the eight insert-only lifecycle hooks without overwriting upstream MainActivity.
+          main=p/'java/com/gathin/tvhome/MainActivity.java'
+          src=main.read_text()
+          donor=subprocess.check_output(['git','show','e1170ce1fd4379c3270a6b63b04ee47d043a969f:launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java'],text=True)
+          base=subprocess.check_output(['git','show','d4ac32c344987ae4e8faf1ee32d8b9572fb57fe3:launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java'],text=True)
+          import difflib
+          a,b=base.splitlines(keepends=True),donor.splitlines(keepends=True)
+          changes=[(i,j,k,l) for tag,i,j,k,l in difflib.SequenceMatcher(None,a,b,autojunk=False).get_opcodes() if tag!='equal']
+          assert len(changes)==8 and all(i==j for i,j,k,l in changes), changes
+          for i,j,k,l in changes:
+              added=''.join(b[k:l])
+              if 'onGridScrolled' in added:
+                  anchor='                if (!glassShown) return;\n                glassTargetY -= dy;'
+                  assert src.count(anchor)==1, anchor
+                  src=src.replace(anchor,added+anchor,1)
+                  continue
+              for n in (5,4,3,2,1):
+                  anchor=''.join(a[max(0,i-n):i])
+                  if anchor and src.count(anchor)==1:
+                      src=src.replace(anchor,anchor+added,1)
+                      break
+              else:
+                  raise RuntimeError('Unresolved hook: '+added)
+          main.write_text(src)
+          # Remove only trailing whitespace in changed source files, including donor additions.
+          for f in subprocess.check_output(['git','diff','--name-only','HEAD'],text=True).splitlines():
+              f=Path(f)
+              if f.suffix in ('.xml','.java') and f.is_file():
+                  f.write_text('\n'.join(line.rstrip() for line in f.read_text().splitlines())+'\n')
           PY
-          git diff --check
+          git diff --check HEAD
       - name: Build signed debug preview
         working-directory: source/launcher
         run: |
