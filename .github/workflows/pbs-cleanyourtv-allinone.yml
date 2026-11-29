@@ -1,13 +1,14 @@
-name: PBS CleanYourTV All-in-One Manager
+name: PBS CleanYourTV All-in-One Manager v1.0.5
 on:
   push:
-    branches: [pbs-cleanyourtv-allinone-v104]
+    branches: [pbs-cleanyourtv-allinone-v105]
     paths: ['.github/workflows/pbs-cleanyourtv-allinone.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
+    if: ${{ vars.PBS_V105_SIGNING_READY == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -463,7 +464,7 @@ jobs:
           }
           ''')
           x=Path('launcher/app/build.gradle')
-          s=x.read_text().replace('versionCode 16','versionCode 17').replace("versionName '3.6.1'","versionName '3.6.2'")
+          s=x.read_text().replace('versionCode 16','versionCode 18').replace("versionName '3.6.1'","versionName '3.6.3'")
           x.write_text(s)
           PY
       - name: Build original extended TV launcher
@@ -498,7 +499,30 @@ jobs:
           echo "ANDROID_APKSIGNER=$BT" >> "$GITHUB_ENV"
           echo "ANDROID_ZIPALIGN=$(dirname "$BT")/zipalign" >> "$GITHUB_ENV"
           echo "ANDROID_AAPT=$(dirname "$BT")/aapt" >> "$GITHUB_ENV"
+      - name: Restore permanent release signing keys
+        env:
+          PBS_MANAGER_KEYSTORE_B64: ${{ secrets.PBS_MANAGER_KEYSTORE_B64 }}
+          PBS_MANAGER_KEYSTORE_PASSWORD: ${{ secrets.PBS_MANAGER_KEYSTORE_PASSWORD }}
+          PBS_LAUNCHER_KEYSTORE_B64: ${{ secrets.PBS_LAUNCHER_KEYSTORE_B64 }}
+          PBS_LAUNCHER_KEYSTORE_PASSWORD: ${{ secrets.PBS_LAUNCHER_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$PBS_MANAGER_KEYSTORE_B64"
+          test -n "$PBS_MANAGER_KEYSTORE_PASSWORD"
+          test -n "$PBS_LAUNCHER_KEYSTORE_B64"
+          test -n "$PBS_LAUNCHER_KEYSTORE_PASSWORD"
+          mkdir -p signing
+          printf '%s' "$PBS_MANAGER_KEYSTORE_B64" | base64 --decode > signing/manager-release.jks
+          printf '%s' "$PBS_LAUNCHER_KEYSTORE_B64" | base64 --decode > signing/launcher-release.jks
+          chmod 600 signing/*.jks
+          keytool -list -keystore signing/manager-release.jks -storepass "$PBS_MANAGER_KEYSTORE_PASSWORD" >/dev/null
+          keytool -list -keystore signing/launcher-release.jks -storepass "$PBS_LAUNCHER_KEYSTORE_PASSWORD" >/dev/null
+          echo "Persistent release keystores restored and validated."
       - name: Embed verified launcher and update only its trust pin
+        env:
+          PBS_LAUNCHER_KEYSTORE_PASSWORD: ${{ secrets.PBS_LAUNCHER_KEYSTORE_PASSWORD }}
+          PBS_LAUNCHER_KEY_PASSWORD: ${{ secrets.PBS_LAUNCHER_KEY_PASSWORD }}
+          PBS_LAUNCHER_KEY_ALIAS: ${{ secrets.PBS_LAUNCHER_KEY_ALIAS }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -507,17 +531,17 @@ jobs:
           manager=Path('manager')
           launcher=Path('source/launcher/app/build/outputs/apk/release/app-release.apk')
           assert launcher.is_file(), launcher
-          # Explicitly sign with the runner preview key and compute the certificate digest from its DER.
-          ks=Path.home()/'.android/debug.keystore'
-          if not ks.is_file():
-              ks.parent.mkdir(parents=True,exist_ok=True)
-              subprocess.run(['keytool','-genkeypair','-keystore',str(ks),'-storetype','JKS','-storepass','android','-keypass','android','-alias','androiddebugkey','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=PBS Preview,O=PBS,C=ID','-noprompt'],check=True)
+          # Sign launcher with its permanent release key; never generate a key on an ephemeral runner.
+          ks=Path('signing/launcher-release.jks')
+          alias=os.environ['PBS_LAUNCHER_KEY_ALIAS']
+          storepass=os.environ['PBS_LAUNCHER_KEYSTORE_PASSWORD']
+          keypass=os.environ['PBS_LAUNCHER_KEY_PASSWORD']
           assert ks.is_file(),ks
           signed=launcher.with_name('pbs-signed.apk')
-          subprocess.run([os.environ['ANDROID_APKSIGNER'],'sign','--ks',str(ks),'--ks-pass','pass:android','--key-pass','pass:android','--ks-key-alias','androiddebugkey','--out',str(signed),str(launcher)],check=True)
+          subprocess.run([os.environ['ANDROID_APKSIGNER'],'sign','--ks',str(ks),'--ks-pass','pass:'+storepass,'--key-pass','pass:'+keypass,'--ks-key-alias',alias,'--out',str(signed),str(launcher)],check=True)
           launcher=signed
           subprocess.run([os.environ['ANDROID_APKSIGNER'],'verify','--print-certs',str(launcher)],check=True)
-          cert=subprocess.check_output(['keytool','-exportcert','-keystore',str(ks),'-storepass','android','-alias','androiddebugkey'])
+          cert=subprocess.check_output(['keytool','-exportcert','-keystore',str(ks),'-storepass',storepass,'-alias',alias])
           signer=hashlib.sha256(cert).hexdigest()
           badging=subprocess.check_output([os.environ['ANDROID_AAPT'],'dump','badging',str(launcher)],text=True)
           print(badging.splitlines()[0])
@@ -541,7 +565,7 @@ jobs:
           assert s.count('applicationId = "tv.cleanyour.app"')==1
           p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
           p=manager/'app/build.gradle.kts'
-          s=p.read_text().replace('versionCode = 30','versionCode = 34').replace('versionName = "0.4.8"','versionName = "1.0.4-preview"')
+          s=p.read_text().replace('versionCode = 30','versionCode = 35').replace('versionName = "0.4.8"','versionName = "1.0.5-preview"')
           p.write_text(s)
           # Distinguish this unofficial phone build from the original.
           for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
@@ -558,18 +582,22 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleFullRelease --console=plain
       - name: Sign and verify single APK
+        env:
+          PBS_MANAGER_KEYSTORE_PASSWORD: ${{ secrets.PBS_MANAGER_KEYSTORE_PASSWORD }}
+          PBS_MANAGER_KEY_PASSWORD: ${{ secrets.PBS_MANAGER_KEY_PASSWORD }}
+          PBS_MANAGER_KEY_ALIAS: ${{ secrets.PBS_MANAGER_KEY_ALIAS }}
         run: |
           set -euo pipefail
           mkdir -p output
           APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
           test -s "$APK"
           "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out output/PBS-CleanYourTV-Manager-Full-v1.0.4-preview.apk /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.4-preview.apk
+          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.5-preview.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.5-preview.apk
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
-          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.4-preview.apk')
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.5-preview.apk')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               for name in ('cleanyourtv-launcher.apk','cleanyourtv-curtain.apk','index.json','index.json.minisig','keys.json','keys.json.minisig'):
@@ -581,6 +609,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.4-preview
+          name: PBS-CleanYourTV-Manager-Full-v1.0.5-preview
           path: output/*.apk
           if-no-files-found: error
