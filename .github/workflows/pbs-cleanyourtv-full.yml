@@ -30,6 +30,7 @@ jobs:
           git init donor
           git -C donor fetch --depth=1 https://github.com/solahudin24/cleanyourtv-sola.git e1170ce1fd4379c3270a6b63b04ee47d043a969f
           git -C donor checkout --detach FETCH_HEAD
+      - uses: android-actions/setup-android@v3
       - name: Prepare Android SDK and signature tooling
         run: |
           set -euo pipefail
