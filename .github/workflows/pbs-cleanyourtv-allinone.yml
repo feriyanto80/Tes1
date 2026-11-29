@@ -680,6 +680,73 @@ jobs:
           git -C manager fetch --depth=1 https://github.com/udhaykumarbala/cleanyourtv-app.git 03ad20ebec68284a362b9d90690876c18e212286
           git -C manager checkout --detach FETCH_HEAD
           git -C manager submodule update --init --depth 1
+      - name: Add PBS post-install permission grant through the paired ADB session
+        working-directory: manager
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('core/flows/src/main/kotlin/tv/cleanyour/core/flows/SetupMachine.kt')
+          s=p.read_text()
+          if 'import tv.cleanyour.core.model.RawShell' not in s:
+              s=s.replace('import tv.cleanyour.core.model.PackageName',
+                          'import tv.cleanyour.core.model.PackageName\nimport tv.cleanyour.core.model.RawShell\nimport tv.cleanyour.core.model.ShellLine')
+          if 'import tv.cleanyour.core.session.ExecSpec' not in s:
+              s=s.replace('import tv.cleanyour.core.session.BootOutcome',
+                          'import tv.cleanyour.core.session.BootOutcome\nimport tv.cleanyour.core.session.ExecSpec')
+          marker='    private suspend fun onFinished(tvId: TvId, f: RunState.Finished) {'
+          assert marker in s
+          helper='''    @OptIn(RawShell::class)
+              private suspend fun grantPbsLauncherPermissions(tvId: TvId) {
+                  val live = deps.sessions.existing(tvId)
+                  if (live == null || live.state.value !is ConnectionState.Connected) {
+                      deps.log.line("setup: PBS launcher permission grant skipped; ADB session is not connected")
+                      return
+                  }
+                  val commands = mutableListOf(
+                      "appops set com.gathin.tvhome SYSTEM_ALERT_WINDOW allow",
+                      "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION",
+                      "pm grant com.gathin.tvhome android.permission.ACCESS_COARSE_LOCATION"
+                  )
+                  if (live.identity.sdk >= 31)
+                      commands.add("appops set com.gathin.tvhome SCHEDULE_EXACT_ALARM allow")
+                  if (live.identity.sdk >= 33)
+                      commands.add("pm grant com.gathin.tvhome android.permission.READ_MEDIA_AUDIO")
+                  else
+                      commands.add("pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE")
+                  for (command in commands) {
+                      val result = runCatching {
+                          live.exec(ShellLine(command), ExecSpec(timeoutMs = 10000, idleTimeoutMs = 5000, stdoutCap = 2048, stderrCap = 2048))
+                      }.getOrNull()
+                      val label = when {
+                          command.contains("SYSTEM_ALERT_WINDOW") -> "overlay"
+                          command.contains("SCHEDULE_EXACT_ALARM") -> "exact-alarm"
+                          command.contains("ACCESS_FINE_LOCATION") -> "location-fine"
+                          command.contains("ACCESS_COARSE_LOCATION") -> "location-coarse"
+                          else -> "media-audio"
+                      }
+                      deps.log.line("setup: PBS launcher permission $label " + if (result?.exit == 0) "granted" else "not-granted")
+                  }
+                  val verify = runCatching {
+                      live.exec(ShellLine("appops get com.gathin.tvhome SYSTEM_ALERT_WINDOW"),
+                          ExecSpec(timeoutMs = 8000, idleTimeoutMs = 4000, stdoutCap = 2048, stderrCap = 2048))
+                  }.getOrNull()
+                  deps.log.line("setup: PBS launcher overlay verification " +
+                      if (verify != null && verify.exit == 0 && verify.stdout.contains("allow", ignoreCase = true)) "PASS" else "CHECK_REQUIRED")
+              }
+
+          '''
+          s=s.replace(marker,helper+marker,1)
+          old='''        val switchFailure = if (f.home == HomeOutcome.VERIFY_FAILED) logHomeSwitchFailure(f.plan) else null'''
+          new='''        if (f.plan.kind == PlanKind.SETUP &&
+                      (f.status == RunStatus.COMPLETED || f.status == RunStatus.COMPLETED_WITH_SKIPS) &&
+                      f.plan.sections.isNotEmpty()) {
+                  grantPbsLauncherPermissions(tvId)
+              }
+              val switchFailure = if (f.home == HomeOutcome.VERIFY_FAILED) logHomeSwitchFailure(f.plan) else null'''
+          assert old in s
+          s=s.replace(old,new,1)
+          p.write_text(s)
+          PY
       - name: Locate installed SDK and prepare API 37
         run: |
           set -euo pipefail
