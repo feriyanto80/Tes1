@@ -1,0 +1,133 @@
+name: PBS CleanYourTV Full Manager - optional modules
+on:
+  push:
+    branches: [pbs-cleanyourtv-full-v101]
+    paths: ['.github/workflows/pbs-cleanyourtv-full.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: pbs-cleanyourtv-v1.0.1-preview-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch original Manager 0.4.8 and Sola donor
+        run: |
+          git init manager
+          git -C manager fetch --depth=1 https://github.com/udhaykumarbala/cleanyourtv-app.git 03ad20ebec68284a362b9d90690876c18e212286
+          git -C manager checkout --detach FETCH_HEAD
+          git -C manager submodule update --init --depth 1
+          git init donor
+          git -C donor fetch --depth=1 https://github.com/solahudin24/cleanyourtv-sola.git e1170ce1fd4379c3270a6b63b04ee47d043a969f
+          git -C donor checkout --detach FETCH_HEAD
+      - name: Prepare Android SDK and signature tooling
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-34' 'platforms;android-37' 'build-tools;34.0.0' 'build-tools;36.0.0'
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq minisign
+          echo "ANDROID_APKSIGNER=$ANDROID_HOME/build-tools/36.0.0/apksigner" >> "$GITHUB_ENV"
+          echo "ANDROID_ZIPALIGN=$ANDROID_HOME/build-tools/36.0.0/zipalign" >> "$GITHUB_ENV"
+      - name: Build independent TV modules
+        run: |
+          python3 pbs-tv-build/generate_modules.py
+          chmod +x modules/gradlew
+          cd modules
+          ./gradlew --no-daemon :prayer:assembleRelease :football:assembleRelease --console=plain
+          cd ..
+          mkdir -p output
+          cp modules/prayer/build/outputs/apk/release/prayer-release.apk output/PBS-Prayer-Adzan.apk
+          cp modules/football/build/outputs/apk/release/football-release.apk output/PBS-Football-Gemini.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-Prayer-Adzan.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-Football-Gemini.apk
+      - name: Create a separately trusted signed catalog retaining Retro
+        run: |
+          set -euo pipefail
+          umask 077
+          TMP_KEYS="$(mktemp -d)"
+          trap 'rm -rf "$TMP_KEYS"' EXIT
+          export TMP_KEYS
+          minisign -G -W -p "$TMP_KEYS/root.pub" -s "$TMP_KEYS/root.key"
+          minisign -G -W -p "$TMP_KEYS/index.pub" -s "$TMP_KEYS/index.key"
+          python3 - <<'PY'
+          import json, re, base64, subprocess, hashlib, os
+          from pathlib import Path
+          from datetime import datetime,timezone,timedelta
+          manager=Path('manager')
+          seed=manager/'android/platform/src/main/assets/bundled'
+          index=json.loads((seed/'index.json').read_text())
+          now=datetime.now(timezone.utc)
+          def iso(t):return t.isoformat(timespec='seconds').replace('+00:00','Z')
+          keys=Path(os.environ['TMP_KEYS'])
+          root=(keys/'root.pub').read_text().splitlines()[-1].strip()
+          pub=(keys/'index.pub').read_text().splitlines()[-1].strip()
+          kid=base64.b64decode(pub)[2:10][::-1].hex().upper()
+          (seed/'keys.json').write_text(json.dumps(dict(schema=1,sequence=1,generated=iso(now),keys=[dict(id=kid,public_key=pub,status='active')]),indent=2)+'\n')
+          index.update(sequence=3,generated=iso(now),expires=iso(now+timedelta(days=90)))
+          repo=os.environ['GITHUB_REPOSITORY']
+          tag=os.environ['RELEASE_TAG']
+          for slug,name,one,desc,pkg,accent,apk,permissions,network in [
+            ('pbs-prayer','Prayer & Adzan','Offline prayer times and adzan','Optional TV app, based on Sola prayer calculation and reminder code. Configure postal-code location, sound and enabled prayers. Exact alarm and overlay permissions are optional and requested on TV.','id.pbsgroup.tv.prayer','#23684C','PBS-Prayer-Adzan.apk',[('INTERNET','Looks up a chosen postal code.'),('READ_MEDIA_AUDIO','Lets you select an adzan audio file.'),('READ_EXTERNAL_STORAGE','Reads selected audio on older Android versions.'),('SYSTEM_ALERT_WINDOW','Shows a prayer reminder over other apps if allowed.'),('SCHEDULE_EXACT_ALARM','Schedules prayer reminders if allowed.'),('RECEIVE_BOOT_COMPLETED','Reschedules reminders after a TV reboot.')],'Postal code lookup over HTTPS. Prayer calculation works offline.'),
+            ('pbs-football','Football & Gemini','Fixtures, scores and AI provider','Optional TV app based on Sola FootballSource, TeamPicker and GeminiSetup. Choose FotMob or your own Gemini key to retrieve fixtures. AI results may be incorrect.','id.pbsgroup.tv.football','#275D8A','PBS-Football-Gemini.apk',[('INTERNET','Retrieves team and match information from FotMob or Gemini.')],'HTTPS requests to FotMob or the Google Gemini API. Your Gemini key stays on the TV.')]:
+              f=Path('output')/apk
+              out=subprocess.check_output([os.environ['ANDROID_APKSIGNER'],'verify','--print-certs',str(f)],text=True)
+              signer=re.search(r'Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]+)',out).group(1).lower()
+              index['modules'].append(dict(id=slug,name=name,one_line=one,description=desc,package=pkg,type='app',tier='community',publisher='PBS Community Preview',source='https://github.com/'+repo+'/tree/'+os.environ['GITHUB_REF_NAME']+'/pbs-tv-build',licence='MIT',accent=accent,artwork=None,versions=[dict(version_code=1,version_name='1.0.0',released=iso(now),apk=dict(url='https://github.com/'+repo+'/releases/download/'+tag+'/'+apk,size=f.stat().st_size,sha256=hashlib.sha256(f.read_bytes()).hexdigest(),signer_sha256=signer),permissions=[dict(permission='android.permission.'+p,plain_words=t) for p,t in permissions],network=network,min_sdk=26,abis=['armeabi-v7a','arm64-v8a','x86','x86_64'],post_install=[])]))
+          (seed/'index.json').write_text(json.dumps(index,indent=2)+'\n')
+          p=manager/'core/trust/src/main/kotlin/tv/cleanyour/core/trust/Pins.kt'
+          s=p.read_text()
+          s,n=re.subn(r'const val INDEX_ROOT_PUBLIC_KEY = "[^"]+"', 'const val INDEX_ROOT_PUBLIC_KEY = "'+root+'"',s)
+          assert n==1
+          p.write_text(s)
+          p=manager/'build-logic/convention/src/main/kotlin/AndroidConventionPlugins.kt'
+          s=p.read_text()
+          assert s.count('applicationId = "tv.cleanyour.app"')==1
+          p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
+          p=manager/'app/build.gradle.kts'
+          s=p.read_text().replace('versionCode = 30','versionCode = 31').replace('versionName = "0.4.8"','versionName = "1.0.1-preview"')
+          p.write_text(s)
+          PY
+          SEED=manager/android/platform/src/main/assets/bundled
+          minisign -S -s "$TMP_KEYS/root.key" -m "$SEED/keys.json" -x "$SEED/keys.json.minisig" -t "PBS preview keys"
+          minisign -S -s "$TMP_KEYS/index.key" -m "$SEED/index.json" -x "$SEED/index.json.minisig" -t "PBS preview catalog"
+          minisign -V -p "$TMP_KEYS/root.pub" -m "$SEED/keys.json" -x "$SEED/keys.json.minisig"
+          minisign -V -p "$TMP_KEYS/index.pub" -m "$SEED/index.json" -x "$SEED/index.json.minisig"
+          cp "$SEED"/index.json output/
+          cp "$SEED"/keys.json output/
+          cp "$SEED"/index.json.minisig output/
+          cp "$SEED"/keys.json.minisig output/
+          cp "$TMP_KEYS/root.pub" output/catalog-root.pub
+      - name: Build original smartphone Manager full flavour
+        working-directory: manager
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleFullRelease --console=plain
+      - name: Sign Manager and verify all APKs
+        run: |
+          set -euo pipefail
+          APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
+          test -s "$APK"
+          "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out output/PBS-CleanYourTV-Manager-Full-v1.0.1-preview.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.1-preview.apk
+          cp manager/LICENSE output/LICENSE-manager.txt
+          cp donor/LICENSE output/LICENSE-donor.txt
+          (cd output; sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PBS-CleanYourTV-Manager-Full-v1.0.1-preview
+          path: output/
+          if-no-files-found: error
+      - name: Publish preview assets for Modules install
+        run: |
+          gh release create "$RELEASE_TAG" output/*.apk output/SHA256SUMS.txt output/LICENSE-*.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "PBS CleanYourTV Manager Full 1.0.1 preview" --notes "Unofficial preview. Original Manager full flavor and pinned original TV launcher. Optional prayer and football/Gemini modules. Preview signing keys; runtime testing on TV required."
