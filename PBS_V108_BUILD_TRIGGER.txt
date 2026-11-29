@@ -6,3 +6,5 @@ Retry after fixing launcher patch validation syntax.
 Retry after correcting launcher version bump regex.
 
 Retry after persisting FileInputStream import in launcher patch.
+
+Retry after switching to the FileBlobStore verified put(stream, size) API.
