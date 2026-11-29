@@ -467,6 +467,204 @@ jobs:
           s=x.read_text().replace('versionCode 16','versionCode 18').replace("versionName '3.6.1'","versionName '3.6.3'")
           x.write_text(s)
           PY
+      - name: Add PBS v1.0.5 audio diagnostics and separate test actions
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          j=Path('launcher/app/src/main/java/com/gathin/tvhome')
+
+          x=j/'Adzan.java'
+          s=x.read_text()
+          if 'import android.util.Log;' not in s:
+              s=s.replace('import android.util.TypedValue;','import android.util.TypedValue;\nimport android.util.Log;')
+          pattern=r'(?s)    private static boolean play\(Context c, File f\) \{.*?\n    \}\n\n    private static void chime'
+          replacement='''    private static boolean play(Context c, File f) {
+                  stop();
+                  if (f == null || !f.isFile() || f.length() < 1024) {
+                      Log.w("PBSAdzanAudio", "Audio file missing or too small");
+                      return false;
+                  }
+                  try {
+                      AudioAttributes attrs = new AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_MEDIA)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+                      AudioManager audio = c.getSystemService(AudioManager.class);
+                      audioContext = c.getApplicationContext();
+                      if (audio != null) {
+                          focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                                  .setAudioAttributes(attrs).setAcceptsDelayedFocusGain(false)
+                                  .setOnAudioFocusChangeListener(change -> {
+                                      if (change == AudioManager.AUDIOFOCUS_LOSS) stop();
+                                  }).build();
+                          int focusResult = audio.requestAudioFocus(focus);
+                          Log.i("PBSAdzanAudio", "focus=" + focusResult + " mediaVolume="
+                                  + audio.getStreamVolume(AudioManager.STREAM_MUSIC) + "/"
+                                  + audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+                      }
+                      MediaPlayer mp = new MediaPlayer();
+                      mp.setAudioAttributes(attrs);
+                      mp.setVolume(1f, 1f);
+                      mp.setOnPreparedListener(m -> {
+                          try {
+                              if (audio != null && audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0)
+                                  Log.w("PBSAdzanAudio", "Media volume is zero");
+                              m.start();
+                              Log.i("PBSAdzanAudio", "playback started; durationMs=" + m.getDuration());
+                          } catch (Exception e) {
+                              Log.e("PBSAdzanAudio", "start failed", e);
+                              stop();
+                          }
+                      });
+                      mp.setOnCompletionListener(m -> stop());
+                      mp.setOnErrorListener((m, what, extra) -> {
+                          Log.e("PBSAdzanAudio", "MediaPlayer error what=" + what + " extra=" + extra);
+                          stop();
+                          return true;
+                      });
+                      mp.setDataSource(f.getAbsolutePath());
+                      player = mp;
+                      mp.prepareAsync();
+                      return true;
+                  } catch (Exception e) {
+                      Log.e("PBSAdzanAudio", "prepare failed", e);
+                      stop();
+                      return false;
+                  }
+              }
+
+              static String audioDiagnostics(Context c) {
+                  AudioManager a = c.getSystemService(AudioManager.class);
+                  int volume = a == null ? -1 : a.getStreamVolume(AudioManager.STREAM_MUSIC);
+                  int max = a == null ? -1 : a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                  File normal = file(c, false);
+                  File fajr = file(c, true);
+                  StringBuilder outputs = new StringBuilder();
+                  if (a != null && android.os.Build.VERSION.SDK_INT >= 23) {
+                      for (android.media.AudioDeviceInfo d : a.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                          if (outputs.length() > 0) outputs.append(", ");
+                          outputs.append(d.getProductName()).append(" (type ").append(d.getType()).append(")");
+                      }
+                  }
+                  return "Volume media: " + volume + "/" + max
+                          + "\\nAudio aktif: " + (a != null && a.isMusicActive())
+                          + "\\nFile azan: " + (normal == null ? "belum dipilih" : normal.length() + " byte")
+                          + "\\nFile Subuh: " + (fajr == null ? "belum dipilih" : fajr.length() + " byte")
+                          + "\\nOutput audio: " + (outputs.length() == 0 ? "tidak terdeteksi oleh Android" : outputs);
+              }
+
+              private static void chime'''
+          s,n=re.subn(pattern,replacement,s,count=1)
+          assert n==1, 'Adzan.play block not found'
+          x.write_text(s)
+
+          x=j/'AdzanPicker.java'
+          s=x.read_text()
+          pattern=r'(?s)        void play\(int position, Uri uri\) \{.*?\n        \}\n\n        /\*\* The preview ran out'
+          replacement='''        void play(int position, Uri uri) {
+                      stop();
+                      playing = position;
+                      try {
+                          MediaPlayer p = new MediaPlayer();
+                          p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                  .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                          p.setVolume(1f, 1f);
+                          p.setOnPreparedListener(mp -> {
+                              try {
+                                  android.media.AudioManager am = context.getSystemService(android.media.AudioManager.class);
+                                  if (am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0)
+                                      Toast.makeText(context, "Volume media TV = 0. Naikkan volume TV.", Toast.LENGTH_LONG).show();
+                                  mp.start();
+                                  Toast.makeText(context, "Audio mulai diputar. Tekan OK lagi untuk memakai.", Toast.LENGTH_SHORT).show();
+                                  handler.postDelayed(this::silence, PREVIEW_MS);
+                              } catch (Exception e) {
+                                  Toast.makeText(context, "Gagal memulai audio: " + e.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+                                  stop();
+                              }
+                          });
+                          p.setOnErrorListener((mp, what, extra) -> {
+                              Toast.makeText(context, "MP3 tidak dapat diputar (MediaPlayer " + what + "/" + extra + ")", Toast.LENGTH_LONG).show();
+                              stop();
+                              return true;
+                          });
+                          p.setDataSource(context, uri);
+                          player = p;
+                          p.prepareAsync();
+                          Toast.makeText(context, "Menyiapkan preview audio...", Toast.LENGTH_SHORT).show();
+                      } catch (Exception e) {
+                          Toast.makeText(context, "File ini tidak bisa diputar: " + e.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+                          stop();
+                      }
+                  }
+
+                  /** The preview ran out'''
+          s,n=re.subn(pattern,replacement,s,count=1)
+          assert n==1, 'AdzanPicker preview block not found'
+          x.write_text(s)
+
+          x=j/'PbsAdzanOnline.java'
+          s=x.read_text()
+          if 'import android.media.AudioAttributes;' not in s:
+              s=s.replace('import android.media.MediaPlayer;','import android.media.MediaPlayer;\n          import android.media.AudioAttributes;\n          import android.media.AudioManager;')
+          pattern=r'player\.reset\(\);player\.setDataSource\(tmp\.getAbsolutePath\(\)\);player\.setOnPreparedListener\(mp->\{if\(!released\[0\]\)\{mp\.start\(\);h\.postDelayed\(\(\)->\{if\(!released\[0\]&&mp\.isPlaying\(\)\)mp\.pause\(\);\},10000\);\}\}\);player\.prepareAsync\(\);'
+          replacement='''player.reset();
+                              player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                      .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                              player.setVolume(1f,1f);
+                              player.setDataSource(tmp.getAbsolutePath());
+                              player.setOnPreparedListener(mp->{
+                                  if(!released[0]){
+                                      AudioManager am=a.getSystemService(AudioManager.class);
+                                      if(am!=null&&am.getStreamVolume(AudioManager.STREAM_MUSIC)==0)
+                                          Toast.makeText(a,"Volume media TV = 0. Naikkan volume TV.",Toast.LENGTH_LONG).show();
+                                      mp.start();
+                                      Toast.makeText(a,"Preview azan mulai diputar",Toast.LENGTH_SHORT).show();
+                                      h.postDelayed(()->{if(!released[0]&&mp.isPlaying())mp.pause();},10000);
+                                  }
+                              });
+                              player.setOnErrorListener((mp,what,extra)->{
+                                  Toast.makeText(a,"Preview gagal (MediaPlayer "+what+"/"+extra+")",Toast.LENGTH_LONG).show();
+                                  return true;
+                              });
+                              player.prepareAsync();'''
+          s,n=re.subn(pattern,replacement,s,count=1)
+          assert n==1, 'PbsAdzanOnline preview block not found'
+          x.write_text(s)
+
+          x=j/'LauncherSettingsActivity.java'
+          s=x.read_text()
+          pattern=r'(?s)        findViewById\(R\.id\.adzanTest\)\.setOnClickListener\(v -> \{.*?\n        \}\);'
+          replacement='''        findViewById(R.id.adzanTest).setOnClickListener(v ->
+                    new AlertDialog.Builder(this).setTitle("Pilih jenis pengujian")
+                            .setItems(new String[]{"Tes banner", "Tes nada", "Diagnostik & tes suara azan"}, (dialog, which) -> {
+                                if (which == 0) {
+                                    Adzan.announce(this, 3, Adzan.BANNER);
+                                    if (!Adzan.canShowBanner(this)) {
+                                        new AlertDialog.Builder(this).setTitle("Izin overlay belum aktif")
+                                                .setMessage("Manager PBS dapat memberikan izin ini melalui ADB. Jika belum, buka pengaturan Display over other apps.")
+                                                .setPositiveButton("Buka pengaturan", (d,w) -> {
+                                                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                            android.net.Uri.parse("package:"+getPackageName()))); }
+                                                    catch (Exception e) { Toast.makeText(this,"Pengaturan overlay tidak tersedia",Toast.LENGTH_LONG).show(); }
+                                                }).setNegativeButton("Tutup",null).show();
+                                    }
+                                } else if (which == 1) {
+                                    Adzan.announce(this, 3, Adzan.CHIME);
+                                } else {
+                                    new AlertDialog.Builder(this).setTitle("Diagnostik audio")
+                                            .setMessage(Adzan.audioDiagnostics(this))
+                                            .setPositiveButton("Putar tes suara", (d,w) -> {
+                                                if (Adzan.file(this, false) == null)
+                                                    Toast.makeText(this,"Belum ada file azan. Pilih dan unduh suara azan terlebih dahulu.",Toast.LENGTH_LONG).show();
+                                                Adzan.announce(this, 3, Adzan.SOUND);
+                                            }).setNegativeButton("Tutup",null).show();
+                                }
+                            }).setNegativeButton("Batal",null).show());'''
+          s,n=re.subn(pattern,replacement,s,count=1)
+          assert n==1, 'adzan test button not found'
+          x.write_text(s)
+          PY
       - name: Build original extended TV launcher
         working-directory: source/launcher
         run: |
