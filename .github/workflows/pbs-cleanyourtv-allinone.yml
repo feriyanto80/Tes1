@@ -778,10 +778,8 @@ jobs:
           test -n "$PBS_LAUNCHER_KEYSTORE_B64"
           test -n "$PBS_LAUNCHER_KEYSTORE_PASSWORD"
           mkdir -p signing
-          decode_keystore() {
-            local name="$1" value="$2" output="$3"
-            value="$(printf '%s' "$value" | tr -d '[:space:]')"
-            if ! printf '%s' "$value" | grep -Eq '^[A-Za-z0-9+/]+={0,2}
+          printf '%s' "$PBS_MANAGER_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > signing/manager-release.jks
+          printf '%s' "$PBS_LAUNCHER_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > signing/launcher-release.jks
           chmod 600 signing/*.jks
           keytool -list -keystore signing/manager-release.jks -storepass "$PBS_MANAGER_KEYSTORE_PASSWORD" >/dev/null
           keytool -list -keystore signing/launcher-release.jks -storepass "$PBS_LAUNCHER_KEYSTORE_PASSWORD" >/dev/null
