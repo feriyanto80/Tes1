@@ -4,3 +4,5 @@ Features: Manager Wallpaper Studio, encrypted Pixabay API key storage, ADB sync 
 Retry after fixing launcher patch validation syntax.
 
 Retry after correcting launcher version bump regex.
+
+Retry after persisting FileInputStream import in launcher patch.
