@@ -123,7 +123,7 @@ jobs:
             test -x "$SDKMANAGER"
             "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37.0"
           fi
-          BT="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -n1)"
+          BT="$SDK/build-tools/36.0.0/apksigner"
           test -x "$BT"
           echo "ANDROID_APKSIGNER=$BT" >> "$GITHUB_ENV"
           echo "ANDROID_ZIPALIGN=$(dirname "$BT")/zipalign" >> "$GITHUB_ENV"
@@ -137,10 +137,19 @@ jobs:
           manager=Path('manager')
           launcher=Path('source/launcher/app/build/outputs/apk/release/app-release.apk')
           assert launcher.is_file(), launcher
-          verify=subprocess.check_output([os.environ['ANDROID_APKSIGNER'],'verify','--print-certs',str(launcher)],text=True)
-          signer=re.search(r'Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]{64})',verify).group(1).lower()
+          # Explicitly sign with the runner preview key and compute the certificate digest from its DER.
+          ks=Path.home()/'.android/debug.keystore'
+          assert ks.is_file(),ks
+          signed=launcher.with_name('pbs-signed.apk')
+          subprocess.run([os.environ['ANDROID_APKSIGNER'],'sign','--ks',str(ks),'--ks-pass','pass:android','--key-pass','pass:android','--ks-key-alias','androiddebugkey','--out',str(signed),str(launcher)],check=True)
+          launcher=signed
+          subprocess.run([os.environ['ANDROID_APKSIGNER'],'verify','--print-certs',str(launcher)],check=True)
+          cert=subprocess.check_output(['keytool','-exportcert','-keystore',str(ks),'-storepass','android','-alias','androiddebugkey'])
+          signer=hashlib.sha256(cert).hexdigest()
           badging=subprocess.check_output([os.environ['ANDROID_AAPT'],'dump','badging',str(launcher)],text=True)
-          pkg,code,name=re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",badging).groups()
+          print(badging.splitlines()[0])
+          fields=dict(re.findall(r"(name|versionCode|versionName)='([^']+)'",badging.splitlines()[0]))
+          pkg,code,name=(fields[k] for k in ('name','versionCode','versionName'))
           assert pkg=='com.gathin.tvhome',pkg
           assets=manager/'android/platform/src/main/assets/bundled'
           shutil.copyfile(launcher,assets/'cleanyourtv-launcher.apk')
