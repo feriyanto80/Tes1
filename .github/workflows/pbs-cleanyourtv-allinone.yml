@@ -151,8 +151,9 @@ jobs:
           signer=hashlib.sha256(cert).hexdigest()
           badging=subprocess.check_output([os.environ['ANDROID_AAPT'],'dump','badging',str(launcher)],text=True)
           print(badging.splitlines()[0])
-          fields=dict(re.findall(r"(name|versionCode|versionName)='([^']+)'",badging.splitlines()[0]))
-          pkg,code,name=(fields[k] for k in ('name','versionCode','versionName'))
+          match=re.search(r"^package:\s+name='([^']+)'\s+versionCode='([^']+)'\s+versionName='([^']+)'",badging,re.M)
+          assert match is not None,badging[:500]
+          pkg,code,name=match.groups()
           assert pkg=='com.gathin.tvhome',pkg
           assets=manager/'android/platform/src/main/assets/bundled'
           shutil.copyfile(launcher,assets/'cleanyourtv-launcher.apk')
