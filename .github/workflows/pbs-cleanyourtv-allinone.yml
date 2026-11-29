@@ -1,3 +1,4 @@
+# PBS v1.0.5 build trigger: signing readiness confirmed by repository owner.
 name: PBS CleanYourTV All-in-One Manager v1.0.5
 on:
   push:
