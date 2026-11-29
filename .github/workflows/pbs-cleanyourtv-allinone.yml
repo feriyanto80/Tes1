@@ -1,7 +1,7 @@
 name: PBS CleanYourTV All-in-One Manager
 on:
   push:
-    branches: [pbs-cleanyourtv-allinone-v103]
+    branches: [pbs-cleanyourtv-allinone-v104]
     paths: ['.github/workflows/pbs-cleanyourtv-allinone.yml']
   workflow_dispatch:
 permissions:
@@ -275,6 +275,197 @@ jobs:
           s=x.read_text().replace('versionCode 15','versionCode 16').replace("versionName '3.6'","versionName '3.6.1'")
           x.write_text(s)
           PY
+      - name: Add offline postal index and online adzan downloads
+        working-directory: source
+        run: |
+          git init /tmp/pbs-postal
+          git -C /tmp/pbs-postal fetch --depth=1 https://github.com/sooluh/kodepos.git dd6d45b5b203a34dbf9064232a4f19cedbd450f7
+          git -C /tmp/pbs-postal checkout --detach FETCH_HEAD
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, collections, math, shutil
+          p=Path('launcher/app/src/main')
+          j=p/'java/com/gathin/tvhome'
+          data=json.loads(Path('/tmp/pbs-postal/data/kodepos.json').read_text())
+          assert isinstance(data,list)
+          groups=collections.defaultdict(list)
+          for row in data:
+              try:
+                  code=str(int(row['code'])).zfill(5)
+                  lat,lon=float(row['latitude']),float(row['longitude'])
+                  if len(code)!=5 or not (-90<=lat<=90 and -180<=lon<=180):continue
+                  out={k:str(row.get(k,'') or '') for k in ('village','district','regency','province')}
+                  out.update(code=int(code),latitude=lat,longitude=lon,elevation=float(row.get('elevation') or 0))
+                  if not math.isfinite(out['elevation']):out['elevation']=0
+                  groups[code[:2]].append(out)
+              except (ValueError,TypeError,KeyError):continue
+          assert sum(map(len,groups.values()))>50000
+          assert any(row['code']==13890 for row in groups['13']), 'postal regression 13890'
+          folder=p/'assets/postal'
+          folder.mkdir(parents=True,exist_ok=True)
+          for prefix,rows in groups.items():
+              (folder/(prefix+'.json')).write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')))
+          shutil.copyfile('/tmp/pbs-postal/LICENSE',folder/'LICENSE.txt')
+          (folder/'NOTICE.txt').write_text('Postal data derived from sooluh/kodepos, commit dd6d45b5b203a34dbf9064232a4f19cedbd450f7; transformed into prefix shards. Apache-2.0; refer to upstream for data sources and notices.')
+          x=j/'PrayerLocationPicker.java'
+          s=x.read_text()
+          old='JSONObject reply = new JSONObject(HomeWidgets.get("https://kodepos.vercel.app/search/?q=" + code));\n                JSONArray data = reply.optJSONArray("data");'
+          assert old in s
+          s=s.replace(old,'''JSONArray data;
+                          try (java.io.InputStream in=activity.getAssets().open("postal/"+code.substring(0,2)+".json");
+                               java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()) {
+                              byte[] buf=new byte[8192];int n;
+                              while((n=in.read(buf))!=-1)out.write(buf,0,n);
+                              data=new JSONArray(out.toString("UTF-8"));
+                          } catch(java.io.FileNotFoundException missing) {
+                              data=new JSONArray();
+                          }''')
+          s=s.replace('Layanan kode pos gagal (','Pencarian data kode pos lokal gagal (')
+          x.write_text(s)
+          x=j/'PbsPrayerLocation.java'
+          s=x.read_text()
+          s=s.replace('.setNeutralButton("Koordinat manual",(d,w)->manual(a,changed)).setNegativeButton("Batal",null).show();','.setNeutralButton("Estimasi IP",(d,w)->ipConsent(a,changed)).setNegativeButton("Koordinat manual",(d,w)->manual(a,changed)).show();',1)
+          marker='    static void manual(Activity a,Runnable changed) {'
+          assert marker in s
+          s=s.replace(marker,'''    static void ipConsent(Activity a,Runnable changed) {
+                  new AlertDialog.Builder(a).setTitle("Estimasi lokasi internet")
+                    .setMessage("Layanan ipwho.is menerima alamat IP publik koneksi Anda dan memperkirakan kota. Hasil bukan GPS dan bisa salah. Lokasi hanya disimpan jika Anda menyetujuinya.")
+                    .setPositiveButton("Cari estimasi",(d,w)->{
+                        Toast.makeText(a,"Mencari estimasi IP...",Toast.LENGTH_SHORT).show();
+                        new Thread(()->{
+                            try{
+                                org.json.JSONObject r=new org.json.JSONObject(HomeWidgets.get("https://ipwho.is/?fields=success,country_code,city,region,latitude,longitude,postal"));
+                                if(!r.optBoolean("success")||!"ID".equals(r.optString("country_code")))throw new java.io.IOException("Lokasi Indonesia tidak tersedia");
+                                double lat=r.getDouble("latitude"),lon=r.getDouble("longitude");
+                                if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw new java.io.IOException("Koordinat tidak valid");
+                                String name=r.optString("city")+", "+r.optString("region");
+                                a.runOnUiThread(()->{if(a.isFinishing()||a.isDestroyed())return;
+                                    new AlertDialog.Builder(a).setTitle("Konfirmasi estimasi lokasi")
+                                      .setMessage(name+" ("+r.optString("postal")+")\\\\n"+lat+", "+lon+"\\\\nPerkiraan berdasarkan IP, bukan posisi aktual.")
+                                      .setPositiveButton("Gunakan",(z,k)->{PrayerLocationPicker.save(a,name+" (IP)",lat,lon,0);changed.run();})
+                                      .setNeutralButton("Koordinat manual",(z,k)->manual(a,changed)).setNegativeButton("Batal",null).show();
+                                });
+                            }catch(Exception e){a.runOnUiThread(()->{if(!a.isFinishing()&&!a.isDestroyed())Toast.makeText(a,"Estimasi IP gagal. Gunakan kode pos offline atau koordinat manual.",Toast.LENGTH_LONG).show();});}
+                        },"pbs-ip-location").start();
+                    }).setNegativeButton("Batal",null).show();
+              }
+
+          '''+marker)
+          x.write_text(s)
+          x=j/'AdzanPicker.java'
+          s=x.read_text().replace('static void show(Activity activity, boolean subuh, Runnable onChanged) {','static void showLocal(Activity activity, boolean subuh, Runnable onChanged) {',1)
+          x.write_text(s)
+          x=j/'LauncherSettingsActivity.java'
+          s=x.read_text().replace('AdzanPicker.show(this,','PbsAdzanOnline.show(this,')
+          x.write_text(s)
+          (j/'PbsAdzanOnline.java').write_text(r'''package com.gathin.tvhome;
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.media.MediaPlayer;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.widget.EditText;
+          import android.widget.Toast;
+          import java.io.*;
+          import java.net.*;
+          import java.nio.file.*;
+          final class PbsAdzanOnline {
+              private static boolean busy;
+              private static final long MAX=15L*1024*1024;
+              private static final String BASE="https://cdn.aladhan.com/audio/adhans/";
+              static void show(Activity a,boolean subuh,Runnable changed) {
+                  String[] items=subuh?new String[]{"URL MP3 azan Subuh","File lokal / USB","Hapus pilihan Subuh"}:
+                     new String[]{"Ahmad Al-Nafees","Hafiz Mustafa Özcan","Mishary Rashid Alafasy (Dubai One TV)","URL MP3 sendiri","File lokal / USB","Hapus pilihan"};
+                  new AlertDialog.Builder(a).setTitle(subuh?"Suara azan Subuh":"Pilih suara azan")
+                   .setItems(items,(d,i)->{
+                     if(subuh){
+                       if(i==0)custom(a,true,changed);else if(i==1)AdzanPicker.showLocal(a,true,changed);else remove(a,true,changed);
+                     }else{
+                       if(i<3){String[] f={"a1.mp3","a2.mp3","a4.mp3"};download(a,false,items[i],BASE+f[i],changed);}
+                       else if(i==3)custom(a,false,changed);else if(i==4)AdzanPicker.showLocal(a,false,changed);else remove(a,false,changed);
+                     }
+                   }).setNegativeButton("Batal",null).show();
+              }
+              static File target(Activity a,boolean subuh) {
+                  File d=Config.dir(a);
+                  return d==null?null:new File(d,subuh?Adzan.FILE_SUBUH:Adzan.FILE);
+              }
+              static String key(boolean subuh){return subuh?AdzanPicker.PREF_NAME_SUBUH:AdzanPicker.PREF_NAME;}
+              static void remove(Activity a,boolean subuh,Runnable changed) {
+                  if(busy)return;
+                  File f=target(a,subuh);
+                  if(f!=null&&f.exists()&&!f.delete()){Toast.makeText(a,"Gagal menghapus audio",Toast.LENGTH_SHORT).show();return;}
+                  Adzan.prefs(a).edit().remove(key(subuh)).apply();changed.run();
+              }
+              static void custom(Activity a,boolean subuh,Runnable changed) {
+                  EditText t=new EditText(a);t.setSingleLine(true);t.setHint("https://.../adzan.mp3");t.setInputType(17);
+                  new AlertDialog.Builder(a).setTitle("URL audio HTTPS").setView(t)
+                   .setPositiveButton("Unduh",(d,w)->download(a,subuh,"Audio pilihan sendiri",t.getText().toString().trim(),changed))
+                   .setNegativeButton("Batal",null).show();
+              }
+              static void download(Activity a,boolean subuh,String name,String url,Runnable changed) {
+                  if(busy){Toast.makeText(a,"Unduhan sedang berjalan",Toast.LENGTH_SHORT).show();return;}
+                  new AlertDialog.Builder(a).setTitle("Unduh audio untuk penggunaan pribadi")
+                    .setMessage(name+"\nAudio disimpan lokal. Pastikan Anda memiliki izin untuk menggunakan rekaman tersebut.")
+                    .setPositiveButton("Unduh",(d,w)->{
+                        File f=target(a,subuh);
+                        if(f==null){Toast.makeText(a,"Penyimpanan tidak tersedia",Toast.LENGTH_LONG).show();return;}
+                        busy=true;Toast.makeText(a,"Mengunduh audio...",Toast.LENGTH_SHORT).show();
+                        new Thread(()->{
+                            File tmp=new File(f.getParentFile(),f.getName()+".online");
+                            try {
+                                URL u=new URL(url);
+                                if(!"https".equalsIgnoreCase(u.getProtocol())||u.getUserInfo()!=null)throw new IOException("Gunakan HTTPS");
+                                for(int redirects=0;;redirects++){
+                                    if(redirects>4)throw new IOException("Terlalu banyak redirect");
+                                    HttpURLConnection c=(HttpURLConnection)u.openConnection();
+                                    c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setInstanceFollowRedirects(false);
+                                    try{
+                                        int status=c.getResponseCode();
+                                        if(status>=300&&status<400){u=new URL(u,c.getHeaderField("Location"));if(!"https".equalsIgnoreCase(u.getProtocol()))throw new IOException("Redirect bukan HTTPS");continue;}
+                                        if(status!=200)throw new IOException("HTTP "+status);
+                                        if(c.getContentLengthLong()>MAX)throw new IOException("Audio melebihi 15 MB");
+                                        long size=0;
+                                        try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(tmp)){
+                                            byte[] b=new byte[32768];int n;
+                                            while((n=in.read(b))!=-1){size+=n;if(size>MAX)throw new IOException("Audio melebihi 15 MB");out.write(b,0,n);}
+                                        }
+                                        if(size<1024)throw new IOException("Audio kosong");
+                                        break;
+                                    }finally{c.disconnect();}
+                                }
+                                MediaPlayer check=new MediaPlayer();
+                                try{check.setDataSource(tmp.getAbsolutePath());check.prepare();if(check.getDuration()<=0)throw new IOException("Audio tidak valid");}
+                                finally{check.release();}
+                                a.runOnUiThread(()->{if(a.isFinishing()||a.isDestroyed()){tmp.delete();busy=false;}else preview(a,subuh,name,tmp,f,changed);});
+                            }catch(Exception e){tmp.delete();a.runOnUiThread(()->{busy=false;Toast.makeText(a,"Gagal unduh audio: "+e.getClass().getSimpleName(),Toast.LENGTH_LONG).show();});}
+                        },"pbs-adzan-download").start();
+                    }).setNegativeButton("Batal",null).show();
+              }
+              static void preview(Activity a,boolean subuh,String name,File tmp,File f,Runnable changed){
+                  MediaPlayer player=new MediaPlayer();Handler h=new Handler(Looper.getMainLooper());
+                  final boolean[] released={false};
+                  Runnable stop=()->{if(!released[0]){released[0]=true;player.release();}};
+                  AlertDialog d=new AlertDialog.Builder(a).setTitle(name).setMessage("Audio siap. Dengarkan contoh 10 detik atau simpan untuk azan offline.")
+                    .setNeutralButton("Preview",null).setPositiveButton("Gunakan",(dialog,w)->{
+                        stop.run();
+                        try{Files.move(tmp.toPath(),f.toPath(),StandardCopyOption.REPLACE_EXISTING);Adzan.prefs(a).edit().putString(key(subuh),name).apply();changed.run();}
+                        catch(Exception e){Toast.makeText(a,"Gagal menyimpan audio",Toast.LENGTH_LONG).show();}
+                    }).setNegativeButton("Batal",null).create();
+                  d.setOnDismissListener(z->{h.removeCallbacksAndMessages(null);stop.run();tmp.delete();busy=false;});
+                  d.show();
+                  d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+                      if(released[0])return;
+                      try{if(player.isPlaying()){player.pause();player.seekTo(0);return;}player.reset();player.setDataSource(tmp.getAbsolutePath());player.setOnPreparedListener(mp->{if(!released[0]){mp.start();h.postDelayed(()->{if(!released[0]&&mp.isPlaying())mp.pause();},10000);}});player.prepareAsync();}
+                      catch(Exception e){Toast.makeText(a,"Preview gagal",Toast.LENGTH_SHORT).show();}
+                  });
+              }
+          }
+          ''')
+          x=Path('launcher/app/build.gradle')
+          s=x.read_text().replace('versionCode 16','versionCode 17').replace("versionName '3.6.1'","versionName '3.6.2'")
+          x.write_text(s)
+          PY
       - name: Build original extended TV launcher
         working-directory: source/launcher
         run: |
@@ -350,7 +541,7 @@ jobs:
           assert s.count('applicationId = "tv.cleanyour.app"')==1
           p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
           p=manager/'app/build.gradle.kts'
-          s=p.read_text().replace('versionCode = 30','versionCode = 33').replace('versionName = "0.4.8"','versionName = "1.0.3-preview"')
+          s=p.read_text().replace('versionCode = 30','versionCode = 34').replace('versionName = "0.4.8"','versionName = "1.0.4-preview"')
           p.write_text(s)
           # Distinguish this unofficial phone build from the original.
           for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
@@ -373,12 +564,12 @@ jobs:
           APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
           test -s "$APK"
           "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out output/PBS-CleanYourTV-Manager-Full-v1.0.3-preview.apk /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.3-preview.apk
+          "$ANDROID_APKSIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out output/PBS-CleanYourTV-Manager-Full-v1.0.4-preview.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.4-preview.apk
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
-          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.3-preview.apk')
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.4-preview.apk')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               for name in ('cleanyourtv-launcher.apk','cleanyourtv-curtain.apk','index.json','index.json.minisig','keys.json','keys.json.minisig'):
@@ -390,6 +581,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.3-preview
+          name: PBS-CleanYourTV-Manager-Full-v1.0.4-preview
           path: output/*.apk
           if-no-files-found: error
