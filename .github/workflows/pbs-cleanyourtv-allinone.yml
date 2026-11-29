@@ -1,9 +1,9 @@
-# PBS v1.0.5 build trigger: signing readiness confirmed by repository owner.
-name: PBS CleanYourTV All-in-One Manager v1.0.5
+# PBS v1.0.6 cumulative build: Smart Prayer + Wallpaper Center.
+name: PBS CleanYourTV All-in-One Manager v1.0.6
 on:
   push:
-    branches: [pbs-cleanyourtv-allinone-v105]
-    paths: ['PBS_V105_BUILD_TRIGGER.txt']
+    branches: [pbs-cleanyourtv-allinone-v106]
+    paths: ['PBS_V106_BUILD_TRIGGER.txt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,9 @@ jobs:
           - baseline: '3de030ded68a046cd45a79aab9e53fb031ce639b'
             variant: upstream-3.6
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -465,7 +468,7 @@ jobs:
           }
           ''')
           x=Path('launcher/app/build.gradle')
-          s=x.read_text().replace('versionCode 16','versionCode 18').replace("versionName '3.6.1'","versionName '3.6.3'")
+          s=x.read_text().replace('versionCode 16','versionCode 19').replace("versionName '3.6.1'","versionName '3.6.4'")
           x.write_text(s)
           PY
       - name: Add PBS v1.0.5 audio diagnostics and separate test actions
@@ -666,6 +669,11 @@ jobs:
           assert n==1, 'adzan test button not found'
           x.write_text(s)
           PY
+      - name: Apply PBS v1.0.6 cumulative Smart Prayer and Wallpaper Center
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v106-patch.py
+          git diff --check
       - name: Build original extended TV launcher
         working-directory: source/launcher
         run: |
@@ -868,7 +876,7 @@ jobs:
           assert s.count('applicationId = "tv.cleanyour.app"')==1
           p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
           p=manager/'app/build.gradle.kts'
-          s=p.read_text().replace('versionCode = 30','versionCode = 35').replace('versionName = "0.4.8"','versionName = "1.0.5-preview"')
+          s=p.read_text().replace('versionCode = 30','versionCode = 36').replace('versionName = "0.4.8"','versionName = "1.0.6-preview"')
           p.write_text(s)
           # Distinguish this unofficial phone build from the original.
           for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
@@ -895,12 +903,12 @@ jobs:
           APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
           test -s "$APK"
           "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.5-preview.apk /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.5-preview.apk
+          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.6-preview.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.6-preview.apk
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
-          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.5-preview.apk')
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.6-preview.apk')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               for name in ('cleanyourtv-launcher.apk','cleanyourtv-curtain.apk','index.json','index.json.minisig','keys.json','keys.json.minisig'):
@@ -912,6 +920,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.5-preview
+          name: PBS-CleanYourTV-Manager-Full-v1.0.6-preview
           path: output/*.apk
           if-no-files-found: error
