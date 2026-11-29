@@ -597,7 +597,8 @@ p = ROOT / "app/src/main/kotlin/tv/cleanyour/app/AppRoot.kt"
 s = p.read_text()
 for imp, anchor in [
     ("import tv.cleanyour.core.flows.AccessResult\n", "import tv.cleanyour.core.flows.AppConfirm\n"),
-    ("import tv.cleanyour.core.model.RemoteDir\nimport tv.cleanyour.core.model.RemotePath\n", "import tv.cleanyour.core.model.PlanId\n"),
+    ("import java.io.ByteArrayInputStream\nimport java.security.MessageDigest\n", "import kotlinx.coroutines.withContext\n"),
+    ("import tv.cleanyour.core.model.BlobRef\nimport tv.cleanyour.core.model.RemoteDir\nimport tv.cleanyour.core.model.RemotePath\nimport tv.cleanyour.core.model.Sha256\n", "import tv.cleanyour.core.model.PlanId\n"),
 ]:
     if imp.strip().splitlines()[0] not in s:
         if anchor not in s:
@@ -643,6 +644,19 @@ once(p, old, new, "AppRoot Manager wallpaper callbacks")
 
 helpers = r'''
 
+private suspend fun pbsBlob(graph: AppGraph, bytes: ByteArray): BlobRef {
+    val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+    val alphabet = "0123456789abcdef"
+    val hex = buildString(digest.size * 2) {
+        for (byte in digest) {
+            val value = byte.toInt() and 0xff
+            append(alphabet[value ushr 4])
+            append(alphabet[value and 0x0f])
+        }
+    }
+    return graph.blobs.put(Sha256(hex), ByteArrayInputStream(bytes), bytes.size.toLong())
+}
+
 private suspend fun pbsTvSession(graph: AppGraph, tvId: TvId) =
     when (val result = graph.access.session(tvId)) {
         is AccessResult.Ok -> result.session
@@ -656,7 +670,7 @@ private suspend fun pushPbsWallpaperFile(graph: AppGraph, tvId: TvId, fileName: 
     val session = pbsTvSession(graph, tvId)
     val hold = session.hold()
     try {
-        val blob = graph.blobs.putBytes(bytes)
+        val blob = pbsBlob(graph, bytes)
         session.push(blob, RemotePath(RemoteDir.OVERLAY, listOf("pbs-wallpapers", fileName)))
     } finally {
         hold.close()
@@ -679,12 +693,12 @@ private suspend fun applyPbsWallpaper(
         session.push(asset, RemotePath(RemoteDir.OVERLAY, listOf("pbs-wallpapers", fileName)))
 
         val creditName = fileName + ".license.txt"
-        val credit = graph.blobs.putBytes(attribution.toByteArray(Charsets.UTF_8))
+        val credit = pbsBlob(graph, attribution.toByteArray(Charsets.UTF_8))
         session.push(credit, RemotePath(RemoteDir.OVERLAY, listOf("pbs-wallpapers", creditName)))
 
         // This marker is written last. The TV only selects the wallpaper after the asset and credit
         // file have both completed their ADB sync and hash verification.
-        val marker = graph.blobs.putBytes(fileName.toByteArray(Charsets.UTF_8))
+        val marker = pbsBlob(graph, fileName.toByteArray(Charsets.UTF_8))
         session.push(marker, RemotePath(RemoteDir.OVERLAY, listOf("pbs-wallpapers", "pbs-manager-current.txt")))
     } finally {
         hold.close()
