@@ -1,0 +1,88 @@
+name: PBS CleanYourTV - selective extension build
+on:
+  push:
+    branches: [pbs-cleanyourtv-build-v1]
+    paths: ['.github/workflows/pbs-cleanyourtv-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - baseline: '3de030ded68a046cd45a79aab9e53fb031ce639b'
+            variant: upstream-3.6
+          - baseline: 'd4ac32c344987ae4e8faf1ee32d8b9572fb57fe3'
+            variant: compatibility-3.2
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch pinned upstream and donor
+        run: |
+          git init source
+          cd source
+          git remote add upstream https://github.com/Gathin23/cleanyourtv.git
+          git remote add donor https://github.com/solahudin24/cleanyourtv-sola.git
+          git fetch --no-tags --depth=1 upstream ${{ matrix.baseline }} d4ac32c344987ae4e8faf1ee32d8b9572fb57fe3
+          git fetch --no-tags --depth=1 donor e1170ce1fd4379c3270a6b63b04ee47d043a969f
+          git checkout --detach ${{ matrix.baseline }}
+      - name: Apply extension-only changes
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=d4ac32c344987ae4e8faf1ee32d8b9572fb57fe3
+          DONOR=e1170ce1fd4379c3270a6b63b04ee47d043a969f
+          P=launcher/app/src/main
+          J=$P/java/com/gathin/tvhome
+          git diff --binary "$BASE" "$DONOR" -- "$J/Adzan.java" "$J/AdzanPicker.java" "$J/AdzanReceiver.java" "$J/Badges.java" "$J/FootballSource.java" "$J/GeminiSetup.java" "$J/HomeWidgets.java" "$J/LauncherSettingsActivity.java" "$J/MainActivity.java" "$J/MonthView.java" "$J/PrayerLocationPicker.java" "$J/PrayerTimes.java" "$J/TeamPicker.java" "$J/ThemeFiles.java" "$J/WidgetStyle.java" "$J/Config.java" "$P/AndroidManifest.xml" "$P/res" ':!launcher/app/src/main/res/layout/activity_theme_picker.xml' > /tmp/extensions.patch
+          git apply --3way /tmp/extensions.patch
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('launcher/app/src/main')
+          j=p/'java/com/gathin/tvhome/LauncherSettingsActivity.java'
+          s=j.read_text()
+          s='\n'.join(line for line in s.split('\n') if not any(token in line for token in ['private TextView themeChoice;', 'themeChoice = findViewById', 'themeChoice.setOnClickListener', 'ThemePickerActivity.PREF_APPLIED', 'themeChoice.setText']))
+          j.write_text(s)
+          x=p/'res/layout/activity_launcher_settings.xml'
+          s=x.read_text()
+          s=re.sub(r'<TextView\s+android:id="@\+id/themeChoice"[^>]*?/>', '', s)
+          x.write_text(s)
+          x=p/'AndroidManifest.xml'
+          s=x.read_text()
+          s=re.sub(r'<activity\s+android:name="\.ThemePickerActivity"[^>]*?/>', '', s)
+          x.write_text(s)
+          x=p/'res/values/config.xml'
+          s=x.read_text()
+          # Keep upstream column default rather than importing the donor theme layout default.
+          import subprocess
+          old=subprocess.check_output(['git','show','HEAD:launcher/app/src/main/res/values/config.xml'],text=True)
+          m=re.search(r'<integer name="columns">.*?</integer>',old)
+          if m:
+              s=re.sub(r'<integer name="columns">.*?</integer>',m.group(0),s)
+          x.write_text(s)
+          PY
+          git diff --check
+      - name: Build signed debug preview
+        working-directory: source/launcher
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug -PlauncherApplicationId=id.pbsgroup.cleanyourtv
+      - name: Prepare APK and attribution
+        run: |
+          mkdir -p output
+          cp source/launcher/app/build/outputs/apk/debug/app-debug.apk output/PBS-CleanYourTV-${{ matrix.variant }}-preview.apk
+          cp source/LICENSE output/LICENSE-upstream.txt
+          git -C source show e1170ce1fd4379c3270a6b63b04ee47d043a969f:LICENSE > output/LICENSE-donor.txt
+          (cd output && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PBS-CleanYourTV-${{ matrix.variant }}-preview
+          path: output/
+          if-no-files-found: error
