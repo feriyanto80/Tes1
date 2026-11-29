@@ -17,6 +17,7 @@ p = JAVA / "PbsWallpaperCenter.java"
 s = p.read_text()
 if "import java.io.FileInputStream;" not in s:
     s = s.replace("import java.io.File;\n", "import java.io.File;\nimport java.io.FileInputStream;\n", 1)
+p.write_text(s)
 
 old = '''    private static File directory(Context c) {
         File d = new File(c.getFilesDir(), "pbs-wallpapers");
