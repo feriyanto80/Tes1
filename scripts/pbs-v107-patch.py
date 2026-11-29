@@ -15,6 +15,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.util.LruCache;
@@ -240,7 +241,7 @@ final class PbsWallpaperCenter {
         Toast.makeText(a, "Mencari Live Wallpaper Pixabay...", Toast.LENGTH_SHORT).show();
         THUMB_WORKERS.execute(() -> {
             try {
-                List<Result> results = pixabayVideoSearch(query, key);
+                List<Result> results = pixabayVideoSearch(a, query, key);
                 a.runOnUiThread(() -> {
                     if (a.isFinishing() || a.isDestroyed()) return;
                     showGallery(a, "Live Wallpaper · Pixabay", results, changed);
@@ -254,12 +255,12 @@ final class PbsWallpaperCenter {
         });
     }
 
-    private static List<Result> pixabayVideoSearch(String query, String key) throws Exception {
+    private static List<Result> pixabayVideoSearch(Context context, String query, String key) throws Exception {
         String q = URLEncoder.encode(query, "UTF-8");
         String k = URLEncoder.encode(key, "UTF-8");
         String endpoint = "https://pixabay.com/api/videos/?key=" + k + "&q=" + q
                 + "&safesearch=true&video_type=film&per_page=20&order=popular";
-        JSONObject root = new JSONObject(getText(endpoint, 5 * 1024 * 1024));
+        JSONObject root = new JSONObject(cachedPixabayResponse(context, endpoint));
         JSONArray hits = root.optJSONArray("hits");
         List<Result> out = new ArrayList<>();
         if (hits == null) return out;
@@ -314,7 +315,7 @@ final class PbsWallpaperCenter {
         grid.setVerticalSpacing(dp(a, 12));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grid.setPadding(dp(a, 16), dp(a, 12), dp(a, 16), dp(a, 12));
-        grid.setSelector(android.R.color.transparent);
+        grid.setSelector(new ColorDrawable(Color.TRANSPARENT));
         grid.setFocusable(true);
         grid.setFocusableInTouchMode(true);
         grid.setAdapter(new GalleryAdapter(a, results));
@@ -704,6 +705,46 @@ final class PbsWallpaperCenter {
             if (connection != null) connection.disconnect();
             if (temp != null) temp.delete();
         }
+    }
+
+    private static String cachedPixabayResponse(Context context, String url) throws Exception {
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(url.getBytes(StandardCharsets.UTF_8));
+        StringBuilder hex = new StringBuilder();
+        for (byte b : digest) hex.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+        File dir = new File(context.getCacheDir(), "pbs-pixabay-api");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("Cache API tidak tersedia");
+        File cache = new File(dir, hex + ".json");
+        long now = System.currentTimeMillis();
+        if (cache.isFile() && now - cache.lastModified() >= 0
+                && now - cache.lastModified() < 24L * 60 * 60 * 1000) {
+            try (InputStream in = new java.io.FileInputStream(cache);
+                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] b = new byte[8192]; int n;
+                while ((n = in.read(b)) != -1) {
+                    if (out.size() + n > 5 * 1024 * 1024) throw new java.io.IOException("Cache API terlalu besar");
+                    out.write(b, 0, n);
+                }
+                return out.toString("UTF-8");
+            } catch (Exception ignored) {
+                cache.delete();
+            }
+        }
+        String body = getText(url, 5 * 1024 * 1024);
+        File temp = new File(dir, hex + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(temp)) {
+            out.write(body.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        }
+        if (!temp.renameTo(cache)) {
+            try (InputStream in = new java.io.FileInputStream(temp);
+                 FileOutputStream out = new FileOutputStream(cache)) {
+                byte[] b = new byte[8192]; int n;
+                while ((n = in.read(b)) != -1) out.write(b, 0, n);
+            }
+            temp.delete();
+        }
+        return body;
     }
 
     private static String getText(String rawUrl, int maxBytes) throws Exception {
