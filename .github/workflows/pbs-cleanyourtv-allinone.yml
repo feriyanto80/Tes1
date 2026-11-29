@@ -805,8 +805,21 @@ jobs:
               print(env_name + ": Base64 decoded; chars=" + str(len(compact)) + "; bytes=" + str(len(decoded)))
           PY
           chmod 600 signing/*.jks
-          keytool -list -keystore signing/manager-release.jks -storepass "$PBS_MANAGER_KEYSTORE_PASSWORD" -alias "$PBS_MANAGER_KEY_ALIAS" >/dev/null
-          keytool -list -keystore signing/launcher-release.jks -storepass "$PBS_LAUNCHER_KEYSTORE_PASSWORD" -alias "$PBS_LAUNCHER_KEY_ALIAS" >/dev/null
+          python3 - <<'PY'
+          import os, subprocess, sys
+          checks = [
+              ("Manager", "signing/manager-release.jks", "PBS_MANAGER_KEYSTORE_PASSWORD", "PBS_MANAGER_KEY_ALIAS"),
+              ("Launcher", "signing/launcher-release.jks", "PBS_LAUNCHER_KEYSTORE_PASSWORD", "PBS_LAUNCHER_KEY_ALIAS"),
+          ]
+          for label, path, pass_name, alias_name in checks:
+              cmd = ["keytool", "-list", "-keystore", path, "-storepass", os.environ[pass_name], "-alias", os.environ[alias_name]]
+              result = subprocess.run(cmd, capture_output=True, text=True)
+              if result.returncode:
+                  detail = (result.stderr or result.stdout or "keytool returned non-zero").strip()
+                  print(label + " keystore validation failed: " + detail)
+                  sys.exit(result.returncode)
+              print(label + " keystore password and alias verified.")
+          PY
           echo "Both permanent release keystores and aliases restored and validated."
       - name: Embed verified launcher and update only its trust pin
         env:
