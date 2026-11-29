@@ -199,7 +199,7 @@ gradle.write_text(s)
 checks = {
     "Manager key file read by launcher": "pbs-manager-pixabay-key.txt" in (JAVA / "PbsWallpaperCenter.java").read_text(),
     "Manager wallpaper marker consumed": "consumePbsManagerDrop" in (JAVA / "Config.java").read_text(),
-    "Manager-writable external wallpaper directory": "new File(pbsRoot, \\"pbs-wallpapers\\")" in (JAVA / "Config.java").read_text(),
+    "Manager-writable external wallpaper directory": 'new File(pbsRoot, "pbs-wallpapers")' in (JAVA / "Config.java").read_text(),
     "Live video renderer retained": "private void showVideo(File file)" in (JAVA / "WallpaperPlayer.java").read_text(),
     "Launcher version bumped": "versionCode 21" in gradle.read_text() and "3.6.6" in gradle.read_text(),
 }
