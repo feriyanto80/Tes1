@@ -1,7 +1,7 @@
 name: PBS CleanYourTV All-in-One Manager
 on:
   push:
-    branches: [pbs-cleanyourtv-allinone-v102]
+    branches: [pbs-cleanyourtv-allinone-v103]
     paths: ['.github/workflows/pbs-cleanyourtv-allinone.yml']
   workflow_dispatch:
 permissions:
@@ -96,6 +96,185 @@ jobs:
                   f.write_text('\n'.join(line.rstrip() for line in f.read_text().splitlines())+'\n')
           PY
           git diff --check HEAD
+      - name: Add location and permission recovery
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('launcher/app/src/main')
+          j=p/'java/com/gathin/tvhome'
+          x=p/'AndroidManifest.xml'
+          s=x.read_text()
+          if 'android.permission.ACCESS_COARSE_LOCATION' not in s:
+              s=s.replace('<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"', '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"')
+          x.write_text(s)
+          x=j/'PrayerLocationPicker.java'
+          s=x.read_text().replace('private static void save(Context context', 'static void save(Context context')
+          s=s.replace('prefs.edit()\n                .putString(HomeWidgets.PREF_NAME, name)', 'prefs.edit()\n                .putBoolean("pbs_prayer_auto", false)\n                .putString(HomeWidgets.PREF_NAME, name)')
+          s=s.replace('.setMessage("Masukkan kode pos, lalu pilih desa atau kelurahan.")','.setMessage("Gunakan lokasi perangkat atau masukkan kode pos. Jika lokasi otomatis tidak tersedia, gunakan koordinat manual.")')
+          a=s.index('                .setNeutralButton("Pakai Kota Bandung"')
+          b=s.index('                .setNegativeButton',a)
+          s=s[:a]+'''                .setNeutralButton("Lokasi otomatis", (d,w) -> PbsPrayerLocation.request(activity,onChanged,true))
+          '''+s[b:]
+          s=s.replace('.setNegativeButton(android.R.string.cancel, null)\n                .show();\n        input.requestFocus();','.setNegativeButton("Koordinat manual", (d,w) -> PbsPrayerLocation.manual(activity,onChanged))\n                .show();\n        input.requestFocus();',1)
+          s=s.replace('error = "Gagal mengambil data. Cek koneksi internet.";','android.util.Log.w("PBSPrayerLocation", "Postal lookup failed", e);\n                error = "Layanan kode pos gagal (" + e.getClass().getSimpleName() + "). Gunakan lokasi otomatis atau koordinat manual.";')
+          x.write_text(s)
+          (j/'PbsPrayerLocation.java').write_text(r'''package com.gathin.tvhome;
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.location.Location;
+          import android.location.LocationListener;
+          import android.location.LocationManager;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.widget.EditText;
+          import android.widget.LinearLayout;
+          import android.widget.Toast;
+          import java.util.Locale;
+
+          final class PbsPrayerLocation {
+              private static final String AUTO="pbs_prayer_auto", SAVED="pbs_prayer_fix_at";
+              private static long lastAttempt;
+              private static boolean busy;
+              private static Runnable pending;
+              static SharedPreferences prefs(Context c) {
+                  return c.getSharedPreferences(Config.SETTINGS_NAME,0);
+              }
+              static boolean allowed(Context c) {
+                  return c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED ||
+                      c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;
+              }
+              static void request(Activity a,Runnable changed,boolean explicit) {
+                  SharedPreferences p=prefs(a);
+                  if(explicit) {p.edit().putBoolean(AUTO,true).apply();lastAttempt=0;}
+                  if(!p.getBoolean(AUTO,!p.contains(HomeWidgets.PREF_LAT)))return;
+                  if(!allowed(a)){
+                      if(explicit) {
+                          pending=changed;
+                          a.requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION},731);
+                      }
+                      return;
+                  }
+                  if(busy)return;
+                  long now=System.currentTimeMillis();
+                  if(!explicit && (now-lastAttempt<300000L || now-p.getLong(SAVED,0)<86400000L))return;
+                  lastAttempt=now;
+                  LocationManager lm=a.getSystemService(LocationManager.class);
+                  if(lm==null){if(explicit)failure(a,changed);return;}
+                  final Handler h=new Handler(Looper.getMainLooper());
+                  busy=true;
+                  final boolean[] done={false};
+                  final Location[] best={null};
+                  final LocationListener[] listener={null};
+                  Runnable finish=()->{
+                      if(done[0])return;
+                      done[0]=true;busy=false;
+                      try{lm.removeUpdates(listener[0]);}catch(Exception ignored){}
+                      if(a.isFinishing()||a.isDestroyed())return;
+                      Location l=best[0];
+                      if(l==null){if(explicit)failure(a,changed);return;}
+                      if(!prefs(a).getBoolean(AUTO,true))return;
+                      String label=String.format(Locale.US,"Lokasi otomatis %.4f, %.4f",l.getLatitude(),l.getLongitude());
+                      PrayerLocationPicker.save(a,label,l.getLatitude(),l.getLongitude(),l.hasAltitude()?l.getAltitude():0);
+                      prefs(a).edit().putBoolean(AUTO,true).putLong(SAVED,System.currentTimeMillis()).apply();
+                      changed.run();
+                      if(explicit)Toast.makeText(a,"Lokasi tersimpan: "+l.getProvider(),Toast.LENGTH_LONG).show();
+                  };
+                  listener[0]=new LocationListener(){
+                      public void onLocationChanged(Location l){
+                          if(l==null||done[0])return;
+                          if(best[0]==null || l.getAccuracy()<best[0].getAccuracy())best[0]=l;
+                          if(l.getAccuracy()<=5000||"static".equals(l.getProvider()))finish.run();
+                      }
+                      public void onProviderEnabled(String provider){}
+                      public void onProviderDisabled(String provider){}
+                      public void onStatusChanged(String provider,int status,Bundle extras){}
+                  };
+                  for(String provider:new String[]{"static","network","fused","gps"}){
+                      try{
+                          if(!lm.getAllProviders().contains(provider))continue;
+                          Location old=lm.getLastKnownLocation(provider);
+                          if(old!=null&&("static".equals(provider)||now-old.getTime()<86400000L)&&
+                               (best[0]==null||old.getAccuracy()<best[0].getAccuracy()))best[0]=old;
+                          if(lm.isProviderEnabled(provider))lm.requestLocationUpdates(provider,0,0,listener[0],Looper.getMainLooper());
+                      }catch(Exception ignored){}
+                  }
+                  if(best[0]!=null && (best[0].getAccuracy()<=5000||"static".equals(best[0].getProvider())))finish.run();
+                  else h.postDelayed(finish,15000);
+              }
+              static void permissions(Activity a,int code) {
+                  if(code!=731)return;
+                  Runnable callback=pending;pending=null;
+                  if(allowed(a))request(a,callback==null?()->{}:callback,true);
+                  else failure(a,callback==null?()->{}:callback);
+              }
+              static void failure(Activity a,Runnable changed) {
+                  new AlertDialog.Builder(a).setTitle("Lokasi perangkat tidak tersedia")
+                   .setMessage("TV mungkin tidak memiliki GPS atau penyedia lokasi jaringan. Aktifkan layanan lokasi atau gunakan koordinat manual.")
+                   .setPositiveButton("Pengaturan lokasi",(d,w)->{
+                       try{a.startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));}
+                       catch(Exception e){manual(a,changed);}
+                   }).setNeutralButton("Koordinat manual",(d,w)->manual(a,changed)).setNegativeButton("Batal",null).show();
+              }
+              static void manual(Activity a,Runnable changed) {
+                  LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+                  EditText lat=new EditText(a),lon=new EditText(a);
+                  lat.setHint("Latitude, contoh -6.20");lon.setHint("Longitude, contoh 106.84");
+                  box.addView(lat);box.addView(lon);
+                  new AlertDialog.Builder(a).setTitle("Koordinat jadwal salat").setView(box)
+                   .setPositiveButton("Simpan",(d,w)->{
+                       try{
+                           double x=Double.parseDouble(lat.getText().toString().trim()),y=Double.parseDouble(lon.getText().toString().trim());
+                           if(!Double.isFinite(x)||!Double.isFinite(y)||Math.abs(x)>90||Math.abs(y)>180)throw new IllegalArgumentException();
+                           PrayerLocationPicker.save(a,String.format(Locale.US,"Lokasi manual %.4f, %.4f",x,y),x,y,0);changed.run();
+                       }catch(Exception e){Toast.makeText(a,"Koordinat tidak valid",Toast.LENGTH_LONG).show();}
+                   }).setNegativeButton("Batal",null).show();
+              }
+          }
+          ''')
+          x=j/'HomeWidgets.java'
+          s=x.read_text().replace('void onHomeResumed() {\n        resumedFetch = true;', 'void onHomeResumed() {\n        PbsPrayerLocation.request(activity, this::update, false);\n        resumedFetch = true;')
+          x.write_text(s)
+          x=j/'LauncherSettingsActivity.java'
+          s=x.read_text()
+          s=s.replace('    private void setUpAdzan() {','''    @Override
+              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+                  super.onRequestPermissionsResult(requestCode, permissions, results);
+                  PbsPrayerLocation.permissions(this, requestCode);
+              }
+
+              private void setUpAdzan() {''')
+          old='''            if (!Adzan.canShowBanner(this)) {
+                          Toast.makeText(this, "Banner belum bisa tampil: izin tampil di atas aplikasi belum diberikan",
+                                  Toast.LENGTH_LONG).show();
+                      }'''
+          # Match indentation independently.
+          import re
+          pattern=r'if \(!Adzan\.canShowBanner\(this\)\) \{\s*Toast\.makeText\(this, "Banner belum bisa tampil: izin tampil di atas aplikasi belum diberikan",\s*Toast\.LENGTH_LONG\)\.show\(\);\s*\}'
+          replacement='''if (!Adzan.canShowBanner(this)) {
+                              new android.app.AlertDialog.Builder(this).setTitle("Tes pengingat azan")
+                              .setMessage("Tes berhasil dipanggil. Untuk banner di atas aplikasi lain, aktifkan izin overlay Home pada pengaturan TV.")
+                              .setPositiveButton("Buka izin overlay", (d,w) -> {
+                                  try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                          android.net.Uri.parse("package:"+getPackageName()))); }
+                                  catch(Exception e) { android.widget.Toast.makeText(this,"Menu overlay tidak tersedia pada firmware ini",android.widget.Toast.LENGTH_LONG).show(); }
+                              }).setNegativeButton("Tutup",null).show();
+                          }'''
+          s,n=re.subn(pattern,replacement,s)
+          assert n==1,n
+          s=s.replace('if (adzanChoice != null) refreshAdzan();','if (adzanChoice != null) { refreshAdzan(); Adzan.schedule(this); }')
+          x.write_text(s)
+          x=Path('launcher/app/build.gradle')
+          s=x.read_text().replace('versionCode 15','versionCode 16').replace("versionName '3.6'","versionName '3.6.1'")
+          x.write_text(s)
+          PY
       - name: Build original extended TV launcher
         working-directory: source/launcher
         run: |
@@ -171,7 +350,7 @@ jobs:
           assert s.count('applicationId = "tv.cleanyour.app"')==1
           p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
           p=manager/'app/build.gradle.kts'
-          s=p.read_text().replace('versionCode = 30','versionCode = 32').replace('versionName = "0.4.8"','versionName = "1.0.2-preview"')
+          s=p.read_text().replace('versionCode = 30','versionCode = 33').replace('versionName = "0.4.8"','versionName = "1.0.3-preview"')
           p.write_text(s)
           # Distinguish this unofficial phone build from the original.
           for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
@@ -194,12 +373,12 @@ jobs:
           APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
           test -s "$APK"
           "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out output/PBS-CleanYourTV-Manager-Full-v1.0.2-preview.apk /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.2-preview.apk
+          "$ANDROID_APKSIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out output/PBS-CleanYourTV-Manager-Full-v1.0.3-preview.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.3-preview.apk
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
-          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.2-preview.apk')
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.3-preview.apk')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               for name in ('cleanyourtv-launcher.apk','cleanyourtv-curtain.apk','index.json','index.json.minisig','keys.json','keys.json.minisig'):
@@ -211,6 +390,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.2-preview
+          name: PBS-CleanYourTV-Manager-Full-v1.0.3-preview
           path: output/*.apk
           if-no-files-found: error
