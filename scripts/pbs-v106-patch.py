@@ -823,7 +823,7 @@ if start >= 0:
 
 # Insert Ramadan toggle in widget settings.
 if "ramadanModeChoice" not in s:
-    anchor = "        skinLabels.run();\n"
+    anchor = "        skinLabels.run();\\n"
     add = """        skinLabels.run();
         TextView ramadanModeChoice = findViewById(R.id.ramadanModeChoice);
         Runnable ramadanLabel = () -> ramadanModeChoice.setText("Mode Ramadan otomatis: "
@@ -836,7 +836,11 @@ if "ramadanModeChoice" not in s:
             ramadanLabel.run();
         });
 """
-    s = once(s, anchor, add, "Settings Ramadan toggle")
+    method_start = s.find("private void setUpWidgets()")
+    if method_start < 0: raise RuntimeError("setUpWidgets method not found")
+    insert_at = s.find(anchor, method_start)
+    if insert_at < 0: raise RuntimeError("skinLabels run not found in setUpWidgets")
+    s = s[:insert_at] + add + s[insert_at + len(anchor):]
 
 # Adzan volume and Friday rows.
 if "adzanVolumeChoice = findViewById" not in s:
