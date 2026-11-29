@@ -139,6 +139,9 @@ jobs:
           assert launcher.is_file(), launcher
           # Explicitly sign with the runner preview key and compute the certificate digest from its DER.
           ks=Path.home()/'.android/debug.keystore'
+          if not ks.is_file():
+              ks.parent.mkdir(parents=True,exist_ok=True)
+              subprocess.run(['keytool','-genkeypair','-keystore',str(ks),'-storetype','JKS','-storepass','android','-keypass','android','-alias','androiddebugkey','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=PBS Preview,O=PBS,C=ID','-noprompt'],check=True)
           assert ks.is_file(),ks
           signed=launcher.with_name('pbs-signed.apk')
           subprocess.run([os.environ['ANDROID_APKSIGNER'],'sign','--ks',str(ks),'--ks-pass','pass:android','--key-pass','pass:android','--ks-key-alias','androiddebugkey','--out',str(signed),str(launcher)],check=True)
