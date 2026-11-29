@@ -480,9 +480,8 @@ final class PbsWallpaperCenter {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
         View media;
-        VideoView video = null;
+        final VideoView video = r.video ? new VideoView(a) : null;
         if (r.video) {
-            video = new VideoView(a);
             video.setFocusable(false);
             video.setFocusableInTouchMode(false);
             VideoView player = video;
