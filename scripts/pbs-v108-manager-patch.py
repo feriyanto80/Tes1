@@ -689,7 +689,7 @@ private suspend fun applyPbsWallpaper(
     val session = pbsTvSession(graph, tvId)
     val hold = session.hold()
     try {
-        val asset = graph.blobs.putBytes(bytes)
+        val asset = pbsBlob(graph, bytes)
         session.push(asset, RemotePath(RemoteDir.OVERLAY, listOf("pbs-wallpapers", fileName)))
 
         val creditName = fileName + ".license.txt"
