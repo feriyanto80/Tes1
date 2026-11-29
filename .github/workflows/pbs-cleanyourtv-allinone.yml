@@ -1,0 +1,203 @@
+name: PBS CleanYourTV All-in-One Manager
+on:
+  push:
+    branches: [pbs-cleanyourtv-allinone-v102]
+    paths: ['.github/workflows/pbs-cleanyourtv-allinone.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - baseline: '3de030ded68a046cd45a79aab9e53fb031ce639b'
+            variant: upstream-3.6
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch pinned upstream and donor
+        run: |
+          git init source
+          cd source
+          git remote add upstream https://github.com/Gathin23/cleanyourtv.git
+          git remote add donor https://github.com/solahudin24/cleanyourtv-sola.git
+          git fetch --no-tags --depth=1 upstream ${{ matrix.baseline }} d4ac32c344987ae4e8faf1ee32d8b9572fb57fe3
+          git fetch --no-tags --depth=1 donor e1170ce1fd4379c3270a6b63b04ee47d043a969f
+          git checkout --detach ${{ matrix.baseline }}
+      - name: Apply extension-only changes
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=d4ac32c344987ae4e8faf1ee32d8b9572fb57fe3
+          DONOR=e1170ce1fd4379c3270a6b63b04ee47d043a969f
+          P=launcher/app/src/main
+          J=$P/java/com/gathin/tvhome
+          git diff --binary "$BASE" "$DONOR" -- "$J/Adzan.java" "$J/AdzanPicker.java" "$J/AdzanReceiver.java" "$J/Badges.java" "$J/FootballSource.java" "$J/GeminiSetup.java" "$J/HomeWidgets.java" "$J/LauncherSettingsActivity.java" "$J/MonthView.java" "$J/PrayerLocationPicker.java" "$J/PrayerTimes.java" "$J/TeamPicker.java" "$J/ThemeFiles.java" "$J/WidgetStyle.java" "$J/Config.java" "$P/AndroidManifest.xml" "$P/res" ':!launcher/app/src/main/res/layout/activity_theme_picker.xml' > /tmp/extensions.patch
+          git apply --3way --whitespace=fix /tmp/extensions.patch
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('launcher/app/src/main')
+          j=p/'java/com/gathin/tvhome/LauncherSettingsActivity.java'
+          s=j.read_text()
+          s='\n'.join(line for line in s.split('\n') if not any(token in line for token in ['private TextView themeChoice;', 'themeChoice = findViewById', 'themeChoice.setOnClickListener', 'ThemePickerActivity.PREF_APPLIED', 'themeChoice.setText']))
+          j.write_text(s)
+          x=p/'res/layout/activity_launcher_settings.xml'
+          s=x.read_text()
+          s=re.sub(r'<TextView\s+android:id="@\+id/themeChoice"[^>]*?/>', '', s)
+          x.write_text(s)
+          x=p/'AndroidManifest.xml'
+          s=x.read_text()
+          s=re.sub(r'<activity\s+android:name="\.ThemePickerActivity"[^>]*?/>', '', s)
+          x.write_text(s)
+          x=p/'res/values/config.xml'
+          s=x.read_text()
+          # Keep upstream column default rather than importing the donor theme layout default.
+          import subprocess
+          old=subprocess.check_output(['git','show','HEAD:launcher/app/src/main/res/values/config.xml'],text=True)
+          m=re.search(r'<integer name="columns">.*?</integer>',old)
+          if m:
+              s=re.sub(r'<integer name="columns">.*?</integer>',m.group(0),s)
+          x.write_text(s)
+          # Port the eight insert-only lifecycle hooks without overwriting upstream MainActivity.
+          main=p/'java/com/gathin/tvhome/MainActivity.java'
+          src=main.read_text()
+          donor=subprocess.check_output(['git','show','e1170ce1fd4379c3270a6b63b04ee47d043a969f:launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java'],text=True)
+          base=subprocess.check_output(['git','show','d4ac32c344987ae4e8faf1ee32d8b9572fb57fe3:launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java'],text=True)
+          import difflib
+          a,b=base.splitlines(keepends=True),donor.splitlines(keepends=True)
+          changes=[(i,j,k,l) for tag,i,j,k,l in difflib.SequenceMatcher(None,a,b,autojunk=False).get_opcodes() if tag!='equal']
+          assert len(changes)==8 and all(i==j for i,j,k,l in changes), changes
+          for i,j,k,l in changes:
+              added=''.join(b[k:l])
+              if 'onGridScrolled' in added:
+                  anchor='                if (!glassShown) return;\n                glassTargetY -= dy;'
+                  assert src.count(anchor)==1, anchor
+                  src=src.replace(anchor,added+anchor,1)
+                  continue
+              for n in (5,4,3,2,1):
+                  anchor=''.join(a[max(0,i-n):i])
+                  if anchor and src.count(anchor)==1:
+                      src=src.replace(anchor,anchor+added,1)
+                      break
+              else:
+                  raise RuntimeError('Unresolved hook: '+added)
+          main.write_text(src)
+          # Remove only trailing whitespace in changed source files, including donor additions.
+          for f in subprocess.check_output(['git','diff','--name-only','HEAD'],text=True).splitlines():
+              f=Path(f)
+              if f.suffix in ('.xml','.java') and f.is_file():
+                  f.write_text('\n'.join(line.rstrip() for line in f.read_text().splitlines())+'\n')
+          PY
+          git diff --check HEAD
+      - name: Build original extended TV launcher
+        working-directory: source/launcher
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease -PlauncherApplicationId=com.gathin.tvhome
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch original phone Manager
+        run: |
+          git init manager
+          git -C manager fetch --depth=1 https://github.com/udhaykumarbala/cleanyourtv-app.git 03ad20ebec68284a362b9d90690876c18e212286
+          git -C manager checkout --detach FETCH_HEAD
+          git -C manager submodule update --init --depth 1
+      - name: Locate installed SDK and prepare API 37
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          ls "$SDK/platforms" "$SDK/build-tools" || true
+          if [ ! -d "$SDK/platforms/android-37" ]; then
+            SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n1)"
+            test -x "$SDKMANAGER"
+            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37"
+          fi
+          BT="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -n1)"
+          test -x "$BT"
+          echo "ANDROID_APKSIGNER=$BT" >> "$GITHUB_ENV"
+          echo "ANDROID_ZIPALIGN=$(dirname "$BT")/zipalign" >> "$GITHUB_ENV"
+          echo "ANDROID_AAPT=$(dirname "$BT")/aapt" >> "$GITHUB_ENV"
+      - name: Embed verified launcher and update only its trust pin
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil, subprocess, hashlib, os
+          manager=Path('manager')
+          launcher=Path('source/launcher/app/build/outputs/apk/release/app-release.apk')
+          assert launcher.is_file(), launcher
+          verify=subprocess.check_output([os.environ['ANDROID_APKSIGNER'],'verify','--print-certs',str(launcher)],text=True)
+          signer=re.search(r'Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]{64})',verify).group(1).lower()
+          badging=subprocess.check_output([os.environ['ANDROID_AAPT'],'dump','badging',str(launcher)],text=True)
+          pkg,code,name=re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",badging).groups()
+          assert pkg=='com.gathin.tvhome',pkg
+          assets=manager/'android/platform/src/main/assets/bundled'
+          shutil.copyfile(launcher,assets/'cleanyourtv-launcher.apk')
+          p=manager/'core/trust/src/main/kotlin/tv/cleanyour/core/trust/Pins.kt'
+          s=p.read_text()
+          old=re.search(r'const val SIGNER_SHA256 = "([0-9a-f]{64})"',s).group(1)
+          # Curtain stays byte identical and signed by original maintainer.
+          s=s.replace('const val SIGNER_SHA256 = PinnedLauncher.SIGNER_SHA256','const val SIGNER_SHA256 = "'+old+'"')
+          for key,val in {'UPSTREAM_COMMIT':'"3de030ded68a046cd45a79aab9e53fb031ce639b"','VERSION_CODE':code+'L','VERSION_NAME':'"'+name+'"','SIZE':str(launcher.stat().st_size)+'L','SHA256':'"'+hashlib.sha256(launcher.read_bytes()).hexdigest()+'"','SIGNER_SHA256':'"'+signer+'"'}.items():
+              s,n=re.subn(r'(const val '+key+r' = )[^\n]+',lambda m:m.group(1)+val,s,count=1)
+              assert n==1,key
+          p.write_text(s)
+          p=manager/'build-logic/convention/src/main/kotlin/AndroidConventionPlugins.kt'
+          s=p.read_text()
+          assert s.count('applicationId = "tv.cleanyour.app"')==1
+          p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
+          p=manager/'app/build.gradle.kts'
+          s=p.read_text().replace('versionCode = 30','versionCode = 32').replace('versionName = "0.4.8"','versionName = "1.0.2-preview"')
+          p.write_text(s)
+          # Distinguish this unofficial phone build from the original.
+          for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
+              s=p.read_text()
+              s=re.sub(r'(<string name="app_name"[^>]*>)[^<]*(</string>)',r'\1PBS Clean Your TV\2',s)
+              p.write_text(s)
+          # Record source attribution in bundled assets.
+          (assets/'PBS-EXTENSIONS-NOTICE.txt').write_text('Unofficial PBS preview. Manager: udhaykumarbala/cleanyourtv-app at 03ad20e. Launcher: Gathin23/cleanyourtv at 3de030d. Selective extensions: solahudin24/cleanyourtv-sola at e1170ce. All retain their original MIT notices.\n'+(Path('source')/'LICENSE').read_text()+'\n'+subprocess.check_output(['git','-C','source','show','e1170ce1fd4379c3270a6b63b04ee47d043a969f:LICENSE'],text=True))
+          print('Launcher pin updated:',pkg,code,name,launcher.stat().st_size,signer)
+          PY
+      - name: Build original Manager Full release with embedded launcher
+        working-directory: manager
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleFullRelease --console=plain
+      - name: Sign and verify single APK
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
+          test -s "$APK"
+          "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out output/PBS-CleanYourTV-Manager-Full-v1.0.2-preview.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.2-preview.apk
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile,hashlib
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.2-preview.apk')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              for name in ('cleanyourtv-launcher.apk','cleanyourtv-curtain.apk','index.json','index.json.minisig','keys.json','keys.json.minisig'):
+                  asset='assets/bundled/'+name
+                  data=z.read(asset)
+                  expected=(Path('manager/android/platform/src/main/assets/bundled')/name).read_bytes()
+                  assert data==expected,asset
+              print('All six bundled assets verified',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PBS-CleanYourTV-Manager-Full-v1.0.2-preview
+          path: output/*.apk
+          if-no-files-found: error
