@@ -923,7 +923,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
-          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.7-preview.apk')
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.8-preview.apk')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               for name in ('cleanyourtv-launcher.apk','cleanyourtv-curtain.apk','index.json','index.json.minisig','keys.json','keys.json.minisig'):
@@ -935,6 +935,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.7-preview
+          name: PBS-CleanYourTV-Manager-Full-v1.0.8-preview
           path: output/*.apk
           if-no-files-found: error
