@@ -2,3 +2,5 @@ PBS CleanYourTV v1.0.8 cumulative build trigger.
 Features: Manager Wallpaper Studio, encrypted Pixabay API key storage, ADB sync to Launcher, online Wikimedia wallpaper gallery, Pixabay live-video gallery, thumbnail preview, and automatic TV wallpaper handoff.
 
 Retry after fixing launcher patch validation syntax.
+
+Retry after correcting launcher version bump regex.
