@@ -556,7 +556,7 @@ jobs:
               }
 
               private static void chime'''
-          s,n=re.subn(pattern,replacement,s,count=1)
+          s,n=re.subn(pattern,lambda m: replacement,s,count=1)
           assert n==1, 'Adzan.play block not found'
           x.write_text(s)
 
