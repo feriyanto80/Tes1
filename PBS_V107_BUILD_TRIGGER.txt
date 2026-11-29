@@ -1,0 +1,5 @@
+PBS CleanYourTV v1.0.7 cumulative build trigger.
+Base: v1.0.6 branch pbs-cleanyourtv-allinone-v106.
+New: 4-column thumbnail gallery for Wikimedia Commons wallpapers and Pixabay video live wallpapers; remote video preview; local saved gallery; 24-hour Pixabay API response cache; provider attribution; on-device Pixabay API key setting.
+Preserve permanent Manager and Launcher signing keys, package IDs, and update compatibility.
+Build only when launcher and Manager compilation, dual signing, APK signature checks, ZIP integrity, bundled asset checks, and artifact upload succeed.
