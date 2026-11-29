@@ -63,7 +63,7 @@ new = '''    if (state.look != null && busy == null && !state.lookFailed) LookSh
 once(p, old, new, "Wallpaper Studio sheet invocation")
 
 # 2) Manager resources.
-p = FEATURE / "src/main/res/values/strings.xml"
+p = ROOT / "feature/launcher/src/main/res/values/strings.xml"
 s = p.read_text()
 if 'name="home_wallpaper_studio"' not in s:
     s = s.replace("</resources>", '''    <string name="home_wallpaper_studio">Wallpaper &amp; Live Wallpaper</string>
@@ -670,7 +670,7 @@ private suspend fun applyPbsWallpaper(
     bytes: ByteArray,
     attribution: String,
 ) {
-    require(fileName.matches(Regex("^pbs_[0-9]{10,16}\\\\.(jpg|jpeg|png|webp|mp4)$"))) { "Nama file wallpaper tidak valid." }
+    require(fileName.matches(Regex("^pbs_[0-9]{10,16}\\.(jpg|jpeg|png|webp|mp4)$"))) { "Nama file wallpaper tidak valid." }
     require(bytes.isNotEmpty()) { "File wallpaper kosong." }
     val session = pbsTvSession(graph, tvId)
     val hold = session.hold()
@@ -699,7 +699,3 @@ print("PASS Manager Home Screen Wallpaper Studio row")
 print("PASS encrypted Pixabay API key vault")
 print("PASS ADB key sync and wallpaper transfer")
 print("PASS image/video attribution sidecar and apply marker")
-'''
-p = ROOT / "scripts/pbs-v108-manager-patch.py"
-p.write_text(content)
-print("Created", p)
