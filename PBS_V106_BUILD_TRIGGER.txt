@@ -1,2 +1,3 @@
 PBS CleanYourTV v1.0.6 cumulative build trigger.
+Revision 2: fix Ramadan settings insertion anchor after first build diagnostic.
 Build only after source patch, launcher compilation, Manager packaging, signing, and APK verification pass.
