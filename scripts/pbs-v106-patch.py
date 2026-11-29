@@ -844,7 +844,7 @@ if "ramadanModeChoice" not in s:
 
 # Adzan volume and Friday rows.
 if "adzanVolumeChoice = findViewById" not in s:
-    anchor = """        adzanSubuhFile.setOnClickListener(v -> AdzanPicker.show(this, true, () -> {
+    anchor = """        adzanSubuhFile.setOnClickListener(v -> PbsAdzanOnline.show(this, true, () -> {
             fileLabels.run();
             refreshAdzan();
         }));
