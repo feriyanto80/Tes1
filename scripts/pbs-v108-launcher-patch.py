@@ -189,8 +189,8 @@ once(p, old, new, "MainActivity stop wallpaper poll on pause")
 # Launcher release version 3.6.6; package and permanent signing identity stay unchanged.
 gradle = ROOT / "launcher/app/build.gradle"
 s = gradle.read_text()
-s, n1 = re.subn(r"versionCode\\s+20\\b", "versionCode 21", s, count=1)
-s, n2 = re.subn(r"versionName\\s+'3\\.6\\.5'", "versionName '3.6.6'", s, count=1)
+s, n1 = re.subn(r"versionCode\s+20\b", "versionCode 21", s, count=1)
+s, n2 = re.subn(r"versionName\s+'3\.6\.5'", "versionName '3.6.6'", s, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError(f"Launcher version bump anchors mismatch: code={n1}, name={n2}")
 gradle.write_text(s)
