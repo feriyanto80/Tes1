@@ -803,7 +803,7 @@ gradle.write_text(s)
 checks = {
     "four-column thumbnail grid": "setNumColumns(GRID_COLUMNS)" in gallery,
     "Wikimedia thumbnail source": "commonsSearch" in gallery and "thumburl" in gallery,
-    "Pixabay video provider": "pixabayVideoSearch" in gallery and "videos.medium" in gallery,
+    "Pixabay video provider": "pixabayVideoSearch" in gallery and 'optJSONObject("medium")' in gallery and 'optJSONObject("small")' in gallery,
     "local API key setting": "pbs_wallpaper_pixabay_api_key" in gallery,
     "video preview": "setOnPreparedListener" in gallery and "setVolume(0f, 0f)" in gallery,
     "saved gallery": "Wallpaper tersimpan di TV" in gallery,
