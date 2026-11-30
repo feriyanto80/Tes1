@@ -148,23 +148,6 @@ for addition, anchor in extra_imports:
 p.write_text(s)
 
 s = p.read_text()
-old = '''                                val applied = runCatching {
-                                    applyPbsWallpaper(graph, TvId(key.tvId), fileName, bytes, attribution)
-                                }
-                                done(applied.isSuccess, if (applied.isSuccess) "Wallpaper berhasil dikirim. Launcher akan menerapkannya otomatis."
-                                    else "Gagal mengirim wallpaper: " + (applied.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
-'''
-new = '''                                val applied = runCatching {
-                                    applyPbsWallpaper(graph, TvId(key.tvId), fileName, bytes, attribution)
-                                }
-                                done(applied.isSuccess, if (applied.isSuccess) {
-                                    if (applied.getOrDefault(false)) "Wallpaper berhasil diterapkan dan dikonfirmasi Launcher."
-                                    else "Transfer dan SHA-256 berhasil. Wallpaper menunggu Home Launcher aktif untuk diterapkan."
-                                } else "Gagal mengirim wallpaper: " + (applied.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
-'''
-once(p, old, new, "accurate wallpaper apply confirmation")
-
-s = p.read_text()
 start = s.find("private suspend fun pushPbsWallpaperFile(")
 if start < 0:
     raise RuntimeError("PBS wallpaper transfer helper not found at end of AppRoot")
