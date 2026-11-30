@@ -13,15 +13,17 @@ def once(old, new, label):
     s = s.replace(old, new, 1)
 
 # Paging support is additive: the original first-page helpers remain for the Pixabay-key test dialog.
-imports = [
-    ("import androidx.compose.foundation.lazy.grid.GridCells\n", "import androidx.compose.foundation.lazy.grid.GridCells\nimport androidx.compose.foundation.lazy.grid.GridItemSpan\nimport androidx.compose.foundation.lazy.grid.rememberLazyGridState\n"),
-    ("import androidx.compose.runtime.DisposableEffect\n", "import androidx.compose.runtime.DisposableEffect\nimport androidx.compose.runtime.LaunchedEffect\n"),
-    ("import kotlinx.coroutines.Dispatchers\n", "import kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.flow.collectLatest\nimport kotlinx.coroutines.flow.distinctUntilChanged\nimport kotlinx.coroutines.flow.snapshotFlow\n"),
-]
-for addition, anchor in imports:
-    if addition.strip().splitlines()[0] not in s:
-        if anchor not in s: raise RuntimeError("WallpaperStudio import anchor missing: " + anchor)
-        s = s.replace(anchor, addition, 1)
+for line, anchor in [
+    ("import androidx.compose.foundation.lazy.grid.GridItemSpan\\n", "import androidx.compose.foundation.lazy.grid.GridCells\\n"),
+    ("import androidx.compose.foundation.lazy.grid.rememberLazyGridState\\n", "import androidx.compose.foundation.lazy.grid.GridCells\\n"),
+    ("import androidx.compose.runtime.LaunchedEffect\\n", "import androidx.compose.runtime.DisposableEffect\\n"),
+    ("import androidx.compose.runtime.snapshotFlow\\n", "import androidx.compose.runtime.DisposableEffect\\n"),
+    ("import kotlinx.coroutines.flow.collectLatest\\n", "import kotlinx.coroutines.Dispatchers\\n"),
+    ("import kotlinx.coroutines.flow.distinctUntilChanged\\n", "import kotlinx.coroutines.Dispatchers\\n"),
+]:
+    if line.strip() not in s:
+        if anchor not in s: raise RuntimeError("WallpaperStudio import anchor missing: " + anchor.strip())
+        s = s.replace(anchor, anchor + line, 1)
 
 once(
 '''private data class OnlineWallpaper(
@@ -161,7 +163,7 @@ footer_new = '''                        }
         }
     }
 
-    LaunchedEffect(tab, query, results.size, hasMore, loadingMore, nextVideoPage, wikiOffset, busy) {
+    LaunchedEffect(tab, query, results.size, hasMore, nextVideoPage, wikiOffset, busy) {
         if (!hasMore || busy || loadingMore || results.isEmpty()) return@LaunchedEffect
         snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
             .distinctUntilChanged()
