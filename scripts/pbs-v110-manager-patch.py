@@ -271,21 +271,13 @@ p.write_text(s)
 
 p = APP / "AppRoot.kt"
 s = p.read_text()
-old = '''                        onSavePixabayApiKey = { value, done ->
-                            pixabayApiKey = value
-                            scope.launch {
-                                val saved = runCatching {
-                                    withContext(Dispatchers.IO) { PixabayKeyVault.write(context, value) }
-                                    pushPbsWallpaperFile(graph, TvId(key.tvId), "pbs-manager-pixabay-key.txt",
-                                        value.toByteArray(Charsets.UTF_8))
-                                }
-                                done(saved.isSuccess, if (saved.isSuccess) "API key tersimpan terenkripsi di Manager dan tersinkron ke TV."
-                                    else "API key tersimpan di Manager, tetapi sinkronisasi TV gagal: " + (saved.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
-                            }
-                        },
-                        onApplyWallpaper = { bytes, fileName, attribution, done ->
-'''
-new = '''                        onSavePixabayApiKey = { value, done ->
+start_marker = "                        onSavePixabayApiKey = { value, done ->"
+end_marker = "                        onApplyWallpaper = { bytes, fileName, attribution, done ->"
+start = s.find(start_marker)
+end = s.find(end_marker, start)
+if start < 0 or end < 0:
+    raise RuntimeError("AppRoot HomeScreen API callbacks not found; nearby source: " + s[max(0, s.find("onSavePixabayApiKey") - 300):s.find("onSavePixabayApiKey") + 1800])
+new_block = '''                        onSavePixabayApiKey = { value, done ->
                             val normalized = value.trim()
                             scope.launch {
                                 val saved = runCatching {
@@ -309,9 +301,9 @@ new = '''                        onSavePixabayApiKey = { value, done ->
                                     else "API key tetap tersimpan di Manager. Sinkronisasi TV gagal: " + (synced.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
                             }
                         },
-                        onApplyWallpaper = { bytes, fileName, attribution, done ->
 '''
-once(p, old, new, "separate Manager key save and TV sync")
+s = s[:start] + new_block + s[end:]
+
 # Correct the wallpaper completion status: transfer success is not the same as Launcher apply confirmation.
 old = '''                                done(applied.isSuccess, if (applied.isSuccess) "Wallpaper berhasil dikirim. Launcher akan menerapkannya otomatis."
                                     else "Gagal mengirim wallpaper: " + (applied.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
