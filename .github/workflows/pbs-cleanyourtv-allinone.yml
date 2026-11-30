@@ -1,4 +1,4 @@
-# PBS v1.0.8 cumulative build: Manager Wallpaper Studio + secure API key sync + launcher handoff.
+# PBS v1.0.9 cumulative build: integrated Look wallpaper studio + verified ThemeProvider transfer.
 name: PBS CleanYourTV All-in-One Manager v1.0.9
 on:
   push:
@@ -929,11 +929,11 @@ jobs:
           test -s "$APK"
           "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
           "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.9.apk /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.8-preview.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.9.apk
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
-          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.8-preview.apk')
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.9.apk')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               for name in ('cleanyourtv-launcher.apk','cleanyourtv-curtain.apk','index.json','index.json.minisig','keys.json','keys.json.minisig'):
@@ -945,6 +945,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.8-preview
+          name: PBS-CleanYourTV-Manager-Full-v1.0.9
           path: output/*.apk
           if-no-files-found: error
