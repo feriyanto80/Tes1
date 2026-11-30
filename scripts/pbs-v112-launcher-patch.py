@@ -8,10 +8,10 @@ GRADLE = ROOT / "launcher/app/build.gradle"
 
 p = JAVA / "ThemeFiles.java"
 s = p.read_text()
-old = '|| "pbs-manager-pixabay-key.txt".equals(name))'
+old = '|| "pbs-manager-ack.txt".equals(name))'
 if "pbs-manager-settings.json" not in s:
     if s.count(old) != 1: raise RuntimeError("ThemeFiles PBS allow-list anchor mismatch")
-    s = s.replace(old, '|| "pbs-manager-pixabay-key.txt".equals(name)\n                    || "pbs-manager-settings.json".equals(name)\n                    || "pbs-manager-settings-ack.txt".equals(name))', 1)
+    s = s.replace(old, '|| "pbs-manager-ack.txt".equals(name)\n                    || "pbs-manager-settings.json".equals(name)\n                    || "pbs-manager-settings-ack.txt".equals(name))', 1)
 old = 'return Config.FILE_NAME.equals(name) || "wallpaper.jpg".equals(name) || "theme_revision".equals(name)'
 if '"adzan.mp3".equals(name)' not in s:
     if s.count(old) != 1: raise RuntimeError("ThemeFiles root allow-list anchor mismatch")
