@@ -1,0 +1,11 @@
+PBS CleanYourTV v1.0.11 cumulative full build trigger.
+Base: PBS CleanYourTV v1.0.10 full Manager + Launcher, including all retained v1.0.5-v1.0.10 extensions and permanent release signing identities.
+Changes:
+- Wallpaper and Live Wallpaper are independent Look > More options destinations.
+- Remove cross-tabs and API-key controls from both gallery pages.
+- Pixabay API Key remains in its own Manager dialog and is reused by Live Wallpaper search.
+- Select a Pixabay MP4 rendition within the bounded 40 MB Manager transfer size; validate Content-Type and MP4 ftyp signature.
+- Fix marker-consumption race with a persistent Launcher acknowledgement written only after wallpaper selection is committed.
+- Verify media and attribution via ThemeProvider SHA-256; wait for Launcher acknowledgement rather than reading the consumable marker.
+- Retain muted, looping MP4 rendering in the TV Launcher.
+Release: PBS-CleanYourTV-Manager-Full-v1.0.11.apk
