@@ -80,9 +80,17 @@ once(p, '''    val editor = state.lookEditor() ?: return
 ''', "Look sheet wallpaper panel state")
 
 s = p.read_text()
-once(p, "        footer = { page -> LookFooter(editor, page, onIntent) },\n",
-     "        footer = { page -> LookFooter(editor, page, onIntent) { wallpaperStudioOpen = true } },\n",
-     "Look footer opens wallpaper gallery")
+once(p, '''    LookEditorSheet(
+        editor, onEdit = { onIntent(HomeScreenIntent.Look(it)) },
+        onPhoto = { jpeg, dim -> onIntent(HomeScreenIntent.SetOwnPicture(jpeg, dim)) },
+        onClose = { onIntent(HomeScreenIntent.CloseLook) },
+        footer = { page -> LookFooter(editor, page, onIntent) },
+''', '''    LookEditorSheet(
+        editor, onEdit = { onIntent(HomeScreenIntent.Look(it)) },
+        onPhoto = { jpeg, dim -> onIntent(HomeScreenIntent.SetOwnPicture(jpeg, dim)) },
+        onClose = { onIntent(HomeScreenIntent.CloseLook) },
+        footer = { page -> LookFooter(editor, page, onIntent) { wallpaperStudioOpen = true } },
+''', "Look footer opens wallpaper gallery")
 
 s = p.read_text()
 once(p, '''        photos = photos, onUpdateHomeScreen = updateRoute(state, onIntent),
@@ -111,8 +119,10 @@ new = '''private fun ColumnScope.LookFooter(
 ) {
     LookSendFooter(editor, page, onPut = { onIntent(HomeScreenIntent.UseLook) },
         onEdit = { onIntent(HomeScreenIntent.Look(it)) })
-    TextButton(onClick = onOpenWallpaper, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-        Text("Wallpaper & Live Wallpaper")
+    onOpenWallpaper?.let { open ->
+        TextButton(onClick = open, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text("Wallpaper & Live Wallpaper")
+        }
     }
 }
 '''
