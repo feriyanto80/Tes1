@@ -115,7 +115,7 @@ new = '''private fun ColumnScope.LookFooter(
     editor: LookEditorState,
     page: LookPage,
     onIntent: (HomeScreenIntent) -> Unit,
-    onOpenWallpaper: () -> Unit,
+    onOpenWallpaper: (() -> Unit)? = null,
 ) {
     LookSendFooter(editor, page, onPut = { onIntent(HomeScreenIntent.UseLook) },
         onEdit = { onIntent(HomeScreenIntent.Look(it)) })
