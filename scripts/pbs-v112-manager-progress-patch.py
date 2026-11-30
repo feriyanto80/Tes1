@@ -25,7 +25,7 @@ once(
 "guard gallery dismissal during transfer")
 
 once(
-'''                    TextButton(onClick = onDismiss) { Text("Tutup") }
+'''                    TextButton(onClick = onDismiss) { Text("Kembali") }
 ''',
 '''                    TextButton(enabled = !applying, onClick = onDismiss) { Text("Tutup") }
 ''',
