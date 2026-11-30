@@ -44,7 +44,7 @@ edit(p,'val allowedProviderPath = providerPath == "pbs-brand-logo.png" || provid
 edit(p,'providerPath="pbs-brand-logo.png"','providerPath="pbs-brand/pbs-brand-logo.png"')
 edit(p,'providerPath="pbs-brand-logo.json"','providerPath="pbs-brand/pbs-brand-logo.json"')
 # The old generic failure hid stderr from content write. Keep it bounded and visible.
-edit(p,'then echo PBS_PROVIDER_WRITE_FAILED; exit 1; fi','then echo PBS_PROVIDER_WRITE_FAILED; printf \\\\\"%s\\\\n\\\\\" \\\\\"\\$o\\\\\"; exit 1; fi'.replace('\\\\','\\'))
+edit(p,'then echo PBS_PROVIDER_WRITE_FAILED; exit 1; fi',r'then echo PBS_PROVIDER_WRITE_FAILED; echo \"\$o\"; exit 1; fi')
 edit(p,'private suspend fun syncPbsBrandLogo(','@OptIn(RawShell::class)\nprivate suspend fun syncPbsBrandLogo(')
 edit(p,'''    val hold=session.hold()
     try {
