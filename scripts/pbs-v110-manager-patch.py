@@ -363,10 +363,10 @@ once(p,
 "remove gallery-local API key and select requested tab")
 
 once(p,
-'''                        Text("Wallpaper Studio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+'''                        Text("Wallpaper & Live Wallpaper", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text("Kelola dari HP, terapkan ke TV melalui koneksi ADB.", style = MaterialTheme.typography.bodySmall)
                     }
-                    TextButton(onClick = onDismiss) { Text("Tutup") }
+                    TextButton(onClick = onDismiss) { Text("Kembali ke Look") }
 ''',
 '''                        Text(if (tab == 0) "Wallpaper" else "Live Wallpaper",
                             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
