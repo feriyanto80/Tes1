@@ -846,8 +846,8 @@ root.write_text(s)
 # 8) Version and static integration gates.
 # ---------------------------------------------------------------------------
 gradle = APP_GRADLE.read_text()
-gradle, n1 = re.subn(r"versionCode\s*=\s*42\b", "versionCode = 43", gradle, count=1)
-gradle, n2 = re.subn(r'versionName\s*=\s*"1\.0\.12"', 'versionName = "1.0.13"', gradle, count=1)
+gradle, n1 = re.subn(r"versionCode\s*=\s*(?:30|42)\b", "versionCode = 43", gradle, count=1)
+gradle, n2 = re.subn(r'versionName\s*=\s*"(?:0\.4\.8|1\.0\.12)"', 'versionName = "1.0.13"', gradle, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError(f"Manager version bump mismatch: code={n1}, name={n2}")
 APP_GRADLE.write_text(gradle)
