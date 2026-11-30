@@ -6,3 +6,4 @@ Retry: v1.0.9 launcher patch is standalone and no longer replays v1.0.8 modifica
 Retry: target the LookSheet editor anchor uniquely; HomeScreen and LookContent share the same editor-state line.
 Retry: scope the footer patch to LookEditorSheet (LookContent has a second footer call) and keep its preview callback optional.
 Retry: retain the existing AppRoot apply callback; the ThemeProvider transfer helper is replaced independently at the appended helper block.
+Retry: preserve the modified LookFooter source; remove the stale write that restored the pre-patch LookSheet content.
