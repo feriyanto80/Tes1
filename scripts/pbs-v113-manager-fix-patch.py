@@ -738,7 +738,7 @@ for item in ["import android.content.Context\n", "import android.content.pm.Pack
 
 old = '''    val scope = rememberCoroutineScope()
 
-    // 0.4.6 (REPORTING-PROPOSAL 2.2):'''
+    // 0.4.6 (REPORTING-PROPOSAL 2.2): a card's'''
 new = '''    val scope = rememberCoroutineScope()
     val pbsLocationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
