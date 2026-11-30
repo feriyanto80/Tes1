@@ -6,7 +6,6 @@ APP = ROOT / "app/src/main/kotlin/tv/cleanyour/app"
 APP_MANIFEST = ROOT / "app/src/main/AndroidManifest.xml"
 APP_GRADLE = ROOT / "app/build.gradle.kts"
 FEATURE = ROOT / "feature/launcher/src/main/kotlin/tv/cleanyour/feature/launcher"
-FEATURE_GRADLE = ROOT / "feature/launcher/build.gradle.kts"
 
 def once(path, old, new, label):
     s = path.read_text()
@@ -319,8 +318,6 @@ imports = [
     "import android.content.pm.PackageManager",
     "import android.location.Geocoder",
     "import android.media.MediaPlayer",
-    "import androidx.activity.compose.rememberLauncherForActivityResult",
-    "import androidx.activity.result.contract.ActivityResultContracts",
     "import androidx.compose.ui.platform.LocalContext",
     "import java.util.Locale",
 ]
@@ -366,6 +363,7 @@ old_sig = '''    onManageGeminiKey: () -> Unit,
 new_sig = '''    onManageGeminiKey: () -> Unit,
     onPickAdzan: (Boolean, (Boolean, String) -> Unit) -> Unit,
     onUseOnlineAdzan: (Boolean, ByteArray, String, (Boolean, String) -> Unit) -> Unit,
+    onRequestLocationPermission: ((Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit,'''
 if old_sig not in s:
     if "onUseOnlineAdzan: (Boolean, ByteArray, String" not in s:
@@ -417,16 +415,6 @@ new_state = '''    var status by remember { mutableStateOf("") }
             }
         }
     }
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        if (grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true) {
-            fetchPhoneLocation()
-        } else {
-            locationStatus = "Izin lokasi ditolak. Aktifkan izin Lokasi untuk Manager di pengaturan Android."
-        }
-    }
     val hasPhoneLocationPermission =
         context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -457,10 +445,10 @@ new_coords = '''                    Row(horizontalArrangement = Arrangement.spac
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(enabled = !locationBusy, onClick = {
                             if (hasPhoneLocationPermission) fetchPhoneLocation()
-                            else locationPermissionLauncher.launch(arrayOf(
-                                Manifest.permission.ACCESS_COARSE_LOCATION,
-                                Manifest.permission.ACCESS_FINE_LOCATION
-                            ))
+                            else onRequestLocationPermission { granted ->
+                                if (granted) fetchPhoneLocation()
+                                else locationStatus = "Izin lokasi ditolak. Aktifkan izin Lokasi untuk Manager di pengaturan Android."
+                            }
                         }) {
                             if (locationBusy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                             else Text("Ambil GPS HP")
@@ -687,6 +675,7 @@ old = '''    onPickAdzan: (Boolean, (Boolean, String) -> Unit) -> Unit = { _, do
 ) {'''
 new = '''    onPickAdzan: (Boolean, (Boolean, String) -> Unit) -> Unit = { _, done -> done(false, "Pemilih audio belum tersedia.") },
     onUseOnlineAdzan: (Boolean, ByteArray, String, (Boolean, String) -> Unit) -> Unit = { _, _, _, done -> done(false, "Katalog online belum tersedia.") },
+    onRequestLocationPermission: ((Boolean) -> Unit) -> Unit = { result -> result(false) },
 ) {'''
 if old in home.read_text():
     once(home, old, new, "HomeScreen online adzan callback parameter")
@@ -696,6 +685,7 @@ elif "onUseOnlineAdzan:" not in home.read_text():
 old = '''        pbsTvSettings, geminiApiKeyPresent, onSavePbsTvSettings, onSaveGeminiApiKey, onPickAdzan,
     )'''
 new = '''        pbsTvSettings, geminiApiKeyPresent, onSavePbsTvSettings, onSaveGeminiApiKey, onPickAdzan, onUseOnlineAdzan,
+        onRequestLocationPermission,
     )'''
 if old in home.read_text():
     once(home, old, new, "HomeScreen forwards online adzan callback")
@@ -707,6 +697,7 @@ old = '''    onPickAdzan: (Boolean, (Boolean, String) -> Unit) -> Unit = { _, do
 ) {'''
 new = '''    onPickAdzan: (Boolean, (Boolean, String) -> Unit) -> Unit = { _, done -> done(false, "Pemilih audio belum tersedia.") },
     onUseOnlineAdzan: (Boolean, ByteArray, String, (Boolean, String) -> Unit) -> Unit = { _, _, _, done -> done(false, "Katalog online belum tersedia.") },
+    onRequestLocationPermission: ((Boolean) -> Unit) -> Unit = { result -> result(false) },
 ) {'''
 if old in look.read_text():
     once(look, old, new, "LookSheet online adzan callback parameter")
@@ -717,6 +708,7 @@ old = '''        onPickAdzan = onPickAdzan,
         onDismiss = { pbsTvSettingsOpen = false },'''
 new = '''        onPickAdzan = onPickAdzan,
         onUseOnlineAdzan = onUseOnlineAdzan,
+        onRequestLocationPermission = onRequestLocationPermission,
         onDismiss = { pbsTvSettingsOpen = false },'''
 if old in look.read_text():
     once(look, old, new, "LookSheet forwards online adzan callback")
@@ -740,11 +732,15 @@ for item in ["import android.content.Context\n", "import android.content.pm.Pack
 old = '''    val scope = rememberCoroutineScope()
     var pixabayApiKey by remember(context) { mutableStateOf(PixabayKeyVault.read(context)) }'''
 new = '''    val scope = rememberCoroutineScope()
+    var pendingPbsLocationPermissionResult by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
     val pbsLocationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        val callback = pendingPbsLocationPermissionResult
+        pendingPbsLocationPermissionResult = null
+        callback?.invoke(granted)
         android.util.Log.i("PBSLocation", if (granted) "foreground location permission granted" else "foreground location permission not granted")
     }
     LaunchedEffect(context) {
@@ -762,6 +758,19 @@ new = '''    val scope = rememberCoroutineScope()
                     Manifest.permission.ACCESS_FINE_LOCATION
                 ))
             }
+        }
+    }
+    val requestPbsLocationPermission: ((Boolean) -> Unit) -> Unit = { result ->
+        val fine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) {
+            result(true)
+        } else {
+            pendingPbsLocationPermissionResult = result
+            pbsLocationPermissionLauncher.launch(arrayOf(
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ))
         }
     }
     var pixabayApiKey by remember(context) { mutableStateOf(PixabayKeyVault.read(context)) }'''
@@ -791,7 +800,8 @@ new = '''                        onPickAdzan = { subuh, done ->
                                 else "Sinkronisasi audio online gagal: " +
                                     (result.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
                             }
-                        })'''
+                        },
+                        onRequestLocationPermission = requestPbsLocationPermission)'''
 if old in s:
     s = s.replace(old, new, 1)
 elif "onUseOnlineAdzan = { subuh, bytes, attribution, done ->" not in s:
@@ -842,18 +852,6 @@ elif "sourceFile = if (subuh) \"adzan_subuh_source.txt\"" not in s:
     raise RuntimeError("AppRoot adzan upload helper anchor mismatch")
 root.write_text(s)
 
-# The settings sheet uses rememberLauncherForActivityResult for the phone GPS
-# permission prompt. The app module already has this alias, but the feature module
-# needs it on its own compile classpath. ModuleRules permits androidx.* in features.
-feature_gradle = FEATURE_GRADLE.read_text()
-activity_dependency = "    implementation(libs.androidx.activity.compose)"
-if activity_dependency not in feature_gradle:
-    anchor = "dependencies {\n"
-    if feature_gradle.count(anchor) != 1:
-        raise RuntimeError("feature:launcher dependency block anchor mismatch")
-    feature_gradle = feature_gradle.replace(anchor, anchor + activity_dependency + "\n", 1)
-    FEATURE_GRADLE.write_text(feature_gradle)
-
 # ---------------------------------------------------------------------------
 # 8) Version and static integration gates.
 # ---------------------------------------------------------------------------
@@ -865,9 +863,8 @@ if n1 != 1 or n2 != 1:
 APP_GRADLE.write_text(gradle)
 
 checks = {
-    "Activity Result API dependency is present in launcher feature": "implementation(libs.androidx.activity.compose)" in FEATURE_GRADLE.read_text(),
     "Manager manifest requests foreground GPS permissions": all(x in APP_MANIFEST.read_text() for x in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION")),
-    "Install/update permission prompt is version-scoped": "pbsLocationPermissionLauncher" in root.read_text() and "last_prompted_version" in root.read_text(),
+    "Install/update and on-demand GPS permission use AppRoot Activity Result": "pbsLocationPermissionLauncher" in root.read_text() and "last_prompted_version" in root.read_text() and "requestPbsLocationPermission" in root.read_text() and "onRequestLocationPermission" in sheet.read_text(),
     "Phone GPS provider has timeout and network/GPS support": all(x in (FEATURE / "PbsPhoneLocation.kt").read_text() for x in ("NETWORK_PROVIDER", "GPS_PROVIDER", "20_000L")),
     "GPS button and automatic coordinate fill exist": all(x in sheet.read_text() for x in ("Ambil GPS HP", "prayerLat = String.format", "prayerLon = String.format")),
     "Gemini AQ key accepted by UI and encrypted vault": all(x in (FEATURE / "PbsTvSettingsSheet.kt").read_text() for x in ("[A-Za-z0-9._-]{20,512}", "x-goog-api-key")) and "[A-Za-z0-9._-]{20,512}" in vault.read_text(),
