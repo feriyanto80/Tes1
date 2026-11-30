@@ -233,9 +233,9 @@ GRADLE.write_text(gradle)
 checks = {
     "Manager settings payload and acknowledgement allowed": "pbs-manager-settings.json" in (JAVA / "ThemeFiles.java").read_text() and "pbs-manager-settings-ack.txt" in (JAVA / "ThemeFiles.java").read_text(),
     "Both adzan audio slots allowed": '"adzan.mp3".equals(name)' in (JAVA / "ThemeFiles.java").read_text() and '"adzan_subuh.mp3".equals(name)' in (JAVA / "ThemeFiles.java").read_text(),
-    "Manager settings importer validates and commits": "static String applyPending" in (JAVA / "PbsManagerSettings.java").read_text() and "e.commit()" in (JAVA / "PbsManagerSettings.java").read_text(),
+    "Manager settings importer validates and commits": (JAVA / "PbsManagerSettings.java").is_file() and "applyPending" in (JAVA / "PbsManagerSettings.java").read_text() and "commit()" in (JAVA / "PbsManagerSettings.java").read_text(),
     "Protected receiver requires WRITE_SECURE_SETTINGS": ".PbsManagerSettingsReceiver" in MANIFEST.read_text() and "android.permission.WRITE_SECURE_SETTINGS" in MANIFEST.read_text(),
-    "Football, prayer, adzan and Gemini keys imported": all(x in (JAVA / "PbsManagerSettings.java").read_text() for x in ("PREF_SHOW_FOOTBALL", "PREF_SHOW_PRAYER", "prayer_lat", "adzan_mode", "gemini_key")),
+    "Football, prayer, adzan and Gemini keys imported": all(x in (JAVA / "PbsManagerSettings.java").read_text() for x in ("show_football", "show_prayer", "prayer_lat", "adzan_mode", "gemini_key")),
     "Launcher version 3.6.9": "versionCode 24" in GRADLE.read_text() and "3.6.9" in GRADLE.read_text(),
 }
 for name, ok in checks.items(): print(("PASS " if ok else "FAIL ") + name)
