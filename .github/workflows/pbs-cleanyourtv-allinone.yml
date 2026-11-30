@@ -816,6 +816,11 @@ jobs:
         run: |
           python3 ../scripts/pbs-v112-manager-sync-patch.py
           git diff --check
+      - name: Apply PBS v1.0.12 foreground wallpaper transfer progress
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v112-manager-progress-patch.py
+          git diff --check
       - name: Locate installed SDK and prepare API 37
         run: |
           set -euo pipefail
