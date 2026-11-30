@@ -1,0 +1,1 @@
+PBS CleanYourTV v1.0.19 cumulative — explicit video completion, adaptive soft/hard recovery, FotMob HTTP diagnostics and cache label. Manager 49 / Launcher 3.7.4 code 29.
