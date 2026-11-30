@@ -1,0 +1,12 @@
+PBS CleanYourTV v1.0.10 cumulative full build trigger.
+Base: v1.0.9 cumulative Manager + Launcher 3.6.7 + all retained PBS extensions.
+Changes:
+- Move Wallpaper and Live Wallpaper into Look > More options.
+- Remove Wallpaper & Live Wallpaper from the global Look footer.
+- Open the selected image/video gallery from its own More options row.
+- Preview selected media and apply with the shared "Put it on the TV" action.
+- Save Pixabay API key once in the encrypted Manager vault with synchronous commit.
+- Separate local Manager key save from TV sync; TV sync can be retried independently.
+- Explicitly wire the sync callback through AppRoot -> HomeScreen -> LookSheet.
+- Verify ThemeProvider transfer and wait for Launcher apply confirmation.
+Release: PBS-CleanYourTV-Manager-Full-v1.0.10.apk
