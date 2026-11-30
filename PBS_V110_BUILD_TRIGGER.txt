@@ -14,3 +14,4 @@ Retry: align the v1.0.10 gallery header patch with the v1.0.9-generated header t
 Retry: replace the Manager callbacks by bounded source markers so AppRoot formatting changes cannot bypass the durable-save and explicit-sync wiring.
 Retry: restore the missing AppRoot key state and HomeScreen callbacks directly; v1.0.8 stale-write regression had removed them from the built Manager source.
 Retry: remove stale p.write_text(s) calls that overwrote the inserted More options rows, Look footer removal, and HomeScreen sync callback.
+Retry: enforce the final More options row insertion and validate only the actual footer launcher callback, not the gallery heading.
