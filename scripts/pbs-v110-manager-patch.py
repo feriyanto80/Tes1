@@ -271,13 +271,32 @@ p.write_text(s)
 
 p = APP / "AppRoot.kt"
 s = p.read_text()
-start_marker = "                        onSavePixabayApiKey = { value, done ->"
-end_marker = "                        onApplyWallpaper = { bytes, fileName, attribution, done ->"
-start = s.find(start_marker)
-end = s.find(end_marker, start)
-if start < 0 or end < 0:
-    raise RuntimeError("AppRoot HomeScreen API callbacks not found; nearby source: " + s[max(0, s.find("onSavePixabayApiKey") - 300):s.find("onSavePixabayApiKey") + 1800])
-new_block = '''                        onSavePixabayApiKey = { value, done ->
+
+def replace_once_text(source, old, new, label):
+    count = source.count(old)
+    if count != 1:
+        raise RuntimeError(f"{label}: expected one anchor, found {count}")
+    return source.replace(old, new, 1)
+
+# The earlier v1.0.8 script had a stale local string write after calling its file helper.
+# Recreate the AppRoot state and callbacks directly from the pinned upstream source here.
+s = replace_once_text(
+    s,
+    '''    val scope = rememberCoroutineScope()
+
+    // 0.4.6 (REPORTING-PROPOSAL 2.2): a card's "Report a problem"''',
+    '''    val scope = rememberCoroutineScope()
+    var pixabayApiKey by remember(context) { mutableStateOf(PixabayKeyVault.read(context)) }
+
+    // 0.4.6 (REPORTING-PROPOSAL 2.2): a card's "Report a problem"''',
+    "AppRoot persistent Manager API key state",
+)
+
+home_old = '''                    }, onOpenUrl = { url -> scope.launch { onManageEffect(ManageEffect.OpenUrl(url)) } })
+                }'''
+home_new = '''                    }, onOpenUrl = { url -> scope.launch { onManageEffect(ManageEffect.OpenUrl(url)) } },
+                        pixabayApiKey = pixabayApiKey,
+                        onSavePixabayApiKey = { value, done ->
                             val normalized = value.trim()
                             scope.launch {
                                 val saved = runCatching {
@@ -301,20 +320,20 @@ new_block = '''                        onSavePixabayApiKey = { value, done ->
                                     else "API key tetap tersimpan di Manager. Sinkronisasi TV gagal: " + (synced.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
                             }
                         },
-'''
-s = s[:start] + new_block + s[end:]
-
-# Correct the wallpaper completion status: transfer success is not the same as Launcher apply confirmation.
-old = '''                                done(applied.isSuccess, if (applied.isSuccess) "Wallpaper berhasil dikirim. Launcher akan menerapkannya otomatis."
-                                    else "Gagal mengirim wallpaper: " + (applied.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
-'''
-new = '''                                when {
+                        onApplyWallpaper = { bytes, fileName, attribution, done ->
+                            scope.launch {
+                                val applied = runCatching {
+                                    applyPbsWallpaper(graph, TvId(key.tvId), fileName, bytes, attribution)
+                                }
+                                when {
                                     applied.isFailure -> done(false, "Gagal mengirim wallpaper: " + (applied.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
                                     applied.getOrDefault(false) -> done(true, "Wallpaper berhasil diterapkan dan dikonfirmasi Launcher.")
                                     else -> done(false, "File berhasil dikirim dan diverifikasi, tetapi Launcher belum mengonfirmasi penerapan. Pastikan Home Launcher sedang aktif.")
                                 }
-'''
-once(p, old, new, "report actual wallpaper apply confirmation")
+                            }
+                        })
+                }'''
+s = replace_once_text(s, home_old, home_new, "AppRoot HomeScreen Manager callbacks")
 p.write_text(s)
 
 # Ensure the Home route really receives both callbacks (not the fallback 'not available' lambdas).
