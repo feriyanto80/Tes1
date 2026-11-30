@@ -265,7 +265,7 @@ private suspend fun applyPbsWallpaper(
     }
 }
 '''
-s = s.substring(0, start) + helpers + "\n"
+s = s[:start] + helpers + "\n"
 p.write_text(s)
 
 # Keep the network user-agent aligned with the Manager release.
