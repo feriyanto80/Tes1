@@ -60,7 +60,7 @@ final class PbsBrandLogo {
         final Bitmap bundled=defaultLogo;
         final int originalMin=left==null?0:left.getMinimumHeight();
         final long[] last={Long.MIN_VALUE};
-        final int[] logoScale={100},textScale={100};
+        final int[] logoScale={100},textScale={100},appliedSp={-1};
         final boolean[] enabled={true};
         final Bitmap[] chosen={bundled};
         final Runnable refresh=new Runnable(){
@@ -116,9 +116,11 @@ final class PbsBrandLogo {
                             android.view.ViewGroup.LayoutParams ilp=logo.getLayoutParams();
                             if(ilp.width!=iw||ilp.height!=h){ilp.width=iw;ilp.height=h;logo.setLayoutParams(ilp);}
                             float sp=Math.max(9f,Math.min(17f,12f*textScale[0]/100f));
-                            if(android.os.Build.VERSION.SDK_INT>=26){
-                                title.setAutoSizeTextTypeUniformWithConfiguration(7,Math.max(8,Math.round(sp)),1,TypedValue.COMPLEX_UNIT_SP);
-                            }else title.setTextSize(TypedValue.COMPLEX_UNIT_SP,sp);
+                            if(appliedSp[0]!=Math.round(sp)){
+                                appliedSp[0]=Math.round(sp);
+                                if(android.os.Build.VERSION.SDK_INT>=26)title.setAutoSizeTextTypeUniformWithConfiguration(7,Math.max(8,Math.round(sp)),1,TypedValue.COMPLEX_UNIT_SP);
+                                else title.setTextSize(TypedValue.COMPLEX_UNIT_SP,sp);
+                            }
                             row.setVisibility(View.VISIBLE);
                         }else row.setVisibility(View.GONE);
                     }
@@ -156,17 +158,17 @@ final class PbsLoopVideoView extends TextureView implements TextureView.SurfaceT
     private final Handler handler=new Handler(Looper.getMainLooper());
     private MediaPlayer player;
     private File selected;
-    private boolean wanted,prepared,closed;
+    private boolean wanted,prepared,closed,retryPending;
     private long openedAt,lastFrame,startedAt,lastTimestamp=Long.MIN_VALUE;
     private int failures,videoWidth,videoHeight;
     private static final String TAG="PBS.LiveWallpaper";
-    private final Runnable retry=()->open();
+    private final Runnable retry=()->{retryPending=false;open();};
     private final Runnable watchdog=new Runnable(){
         @Override public void run(){
             if(closed||!wanted||selected==null||!isAvailable())return;
             long now=SystemClock.elapsedRealtime();
             if(player==null){
-                if(!handler.hasCallbacks(retry))scheduleRetry("player missing");
+                if(!retryPending)scheduleRetry("player missing");
             }else if(!prepared){
                 if(now-openedAt>12000)scheduleRetry("prepare timeout");
             }else if(now-Math.max(lastFrame,startedAt)>5000){
@@ -184,11 +186,11 @@ final class PbsLoopVideoView extends TextureView implements TextureView.SurfaceT
     void select(File file){
         if(closed)return;
         if(file.equals(selected)){
-            if(wanted&&player==null&&!handler.hasCallbacks(retry))open();
+            if(wanted&&player==null&&!retryPending)open();
             return;
         }
         selected=file;failures=0;
-        handler.removeCallbacks(retry);release();
+        handler.removeCallbacks(retry);retryPending=false;release();
         if(wanted)open();
     }
     void resumePlayback(){
@@ -196,14 +198,14 @@ final class PbsLoopVideoView extends TextureView implements TextureView.SurfaceT
         wanted=true;
         handler.removeCallbacks(watchdog);
         if(selected!=null&&isAvailable()){
-            if(player==null&&!handler.hasCallbacks(retry))open();
+            if(player==null&&!retryPending)open();
             else if(prepared&&player!=null)play(player);
             handler.postDelayed(watchdog,1000);
         }
     }
     void suspendPlayback(){
         wanted=false;
-        handler.removeCallbacks(retry);handler.removeCallbacks(watchdog);
+        handler.removeCallbacks(retry);retryPending=false;handler.removeCallbacks(watchdog);
         release(); // free decoder for Netflix etc.; retain the selected file.
     }
     void clear(){
@@ -215,10 +217,11 @@ final class PbsLoopVideoView extends TextureView implements TextureView.SurfaceT
     }
     private void open(){
         if(closed||!wanted||selected==null||!isAvailable()||!selected.isFile())return;
-        handler.removeCallbacks(retry);release();
+        handler.removeCallbacks(retry);retryPending=false;release();
         SurfaceTexture texture=getSurfaceTexture();
         if(texture==null)return;
-        MediaPlayer mp=new MediaPlayer();
+        MediaPlayer mp;
+        try{mp=new MediaPlayer();}catch(RuntimeException e){scheduleRetry("create player");return;}
         player=mp;openedAt=SystemClock.elapsedRealtime();lastFrame=0;
         lastTimestamp=Long.MIN_VALUE;
         try{
@@ -261,11 +264,11 @@ final class PbsLoopVideoView extends TextureView implements TextureView.SurfaceT
     }
     private void scheduleRetry(String reason){
         if(closed||!wanted||selected==null)return;
-        if(handler.hasCallbacks(retry))return;
+        if(retryPending)return;
         release();
         long delay=Math.min(8000L,500L << Math.min(failures++,4));
         Log.w(TAG,reason+"; retry in "+delay+" ms");
-        handler.postDelayed(retry,delay);
+        retryPending=true;handler.postDelayed(retry,delay);
     }
     private void release(){
         MediaPlayer old=player;player=null;prepared=false;
@@ -287,7 +290,7 @@ final class PbsLoopVideoView extends TextureView implements TextureView.SurfaceT
     }
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s,int w,int h){transform();}
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s){
-        handler.removeCallbacks(retry);handler.removeCallbacks(watchdog);release();return true;
+        handler.removeCallbacks(retry);retryPending=false;handler.removeCallbacks(watchdog);release();return true;
     }
     @Override public void onSurfaceTextureUpdated(SurfaceTexture s){
         long timestamp=s.getTimestamp();
