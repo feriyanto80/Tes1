@@ -1,0 +1,1 @@
+PBS CleanYourTV v1.0.17 — Logo TV provider fix and standalone password-gated menu below Pixabay. Manager code 47; Launcher 3.7.2 code 27. Preserve v1.0.16 features.
