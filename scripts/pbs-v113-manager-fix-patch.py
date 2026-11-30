@@ -6,6 +6,7 @@ APP = ROOT / "app/src/main/kotlin/tv/cleanyour/app"
 APP_MANIFEST = ROOT / "app/src/main/AndroidManifest.xml"
 APP_GRADLE = ROOT / "app/build.gradle.kts"
 FEATURE = ROOT / "feature/launcher/src/main/kotlin/tv/cleanyour/feature/launcher"
+FEATURE_GRADLE = ROOT / "feature/launcher/build.gradle.kts"
 
 def once(path, old, new, label):
     s = path.read_text()
@@ -841,6 +842,18 @@ elif "sourceFile = if (subuh) \"adzan_subuh_source.txt\"" not in s:
     raise RuntimeError("AppRoot adzan upload helper anchor mismatch")
 root.write_text(s)
 
+# The settings sheet uses rememberLauncherForActivityResult for the phone GPS
+# permission prompt. The app module already has this alias, but the feature module
+# needs it on its own compile classpath. ModuleRules permits androidx.* in features.
+feature_gradle = FEATURE_GRADLE.read_text()
+activity_dependency = "    implementation(libs.androidx.activity.compose)"
+if activity_dependency not in feature_gradle:
+    anchor = "dependencies {\n"
+    if feature_gradle.count(anchor) != 1:
+        raise RuntimeError("feature:launcher dependency block anchor mismatch")
+    feature_gradle = feature_gradle.replace(anchor, anchor + activity_dependency + "\n", 1)
+    FEATURE_GRADLE.write_text(feature_gradle)
+
 # ---------------------------------------------------------------------------
 # 8) Version and static integration gates.
 # ---------------------------------------------------------------------------
@@ -852,6 +865,7 @@ if n1 != 1 or n2 != 1:
 APP_GRADLE.write_text(gradle)
 
 checks = {
+    "Activity Result API dependency is present in launcher feature": "implementation(libs.androidx.activity.compose)" in FEATURE_GRADLE.read_text(),
     "Manager manifest requests foreground GPS permissions": all(x in APP_MANIFEST.read_text() for x in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION")),
     "Install/update permission prompt is version-scoped": "pbsLocationPermissionLauncher" in root.read_text() and "last_prompted_version" in root.read_text(),
     "Phone GPS provider has timeout and network/GPS support": all(x in (FEATURE / "PbsPhoneLocation.kt").read_text() for x in ("NETWORK_PROVIDER", "GPS_PROVIDER", "20_000L")),
