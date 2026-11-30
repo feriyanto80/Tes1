@@ -14,14 +14,14 @@ def once(old, new, label):
 
 # Paging support is additive: the original first-page helpers remain for the Pixabay-key test dialog.
 for line, anchor in [
-    ("import androidx.compose.foundation.lazy.grid.GridItemSpan\n", "import androidx.compose.foundation.lazy.grid.GridCells\\n"),
-    ("import androidx.compose.foundation.lazy.grid.rememberLazyGridState\n", "import androidx.compose.foundation.lazy.grid.GridCells\\n"),
-    ("import androidx.compose.runtime.LaunchedEffect\n", "import androidx.compose.runtime.DisposableEffect\\n"),
-    ("import androidx.compose.runtime.snapshotFlow\n", "import androidx.compose.runtime.DisposableEffect\\n"),
-    ("import kotlinx.coroutines.flow.collectLatest\n", "import kotlinx.coroutines.Dispatchers\\n"),
-    ("import kotlinx.coroutines.flow.distinctUntilChanged\n", "import kotlinx.coroutines.Dispatchers\\n"),
+    ("import androidx.compose.foundation.lazy.grid.GridItemSpan\n", "import androidx.compose.foundation.lazy.grid.GridCells\n"),
+    ("import androidx.compose.foundation.lazy.grid.rememberLazyGridState\n", "import androidx.compose.foundation.lazy.grid.GridCells\n"),
+    ("import androidx.compose.runtime.LaunchedEffect\n", "import androidx.compose.runtime.DisposableEffect\n"),
+    ("import androidx.compose.runtime.snapshotFlow\n", "import androidx.compose.runtime.DisposableEffect\n"),
+    ("import kotlinx.coroutines.flow.collectLatest\n", "import kotlinx.coroutines.Dispatchers\n"),
+    ("import kotlinx.coroutines.flow.distinctUntilChanged\n", "import kotlinx.coroutines.Dispatchers\n"),
 ]:
-    if line.strip() not in s:
+    if line not in s:
         if anchor not in s: raise RuntimeError("WallpaperStudio import anchor missing: " + anchor.strip())
         s = s.replace(anchor, anchor + line, 1)
 
