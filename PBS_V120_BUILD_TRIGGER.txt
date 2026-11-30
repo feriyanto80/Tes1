@@ -1,0 +1,1 @@
+PBS CleanYourTV v1.0.20 cumulative — official API-Football, optional Automatic fallback, Sofascore official embed viewer, preserve FotMob diagnostics, exact v1.0.18 live video engine. Manager 50 / Launcher 3.7.5 code 30.
