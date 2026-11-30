@@ -276,6 +276,7 @@ s = s.replace(old, new, 1)
 
 helpers = r'''
 
+@OptIn(RawShell::class)
 private suspend fun syncPbsTvSettings(
     graph: AppGraph,
     tvId: TvId,
@@ -355,6 +356,7 @@ private suspend fun syncPbsTvSettings(
     } finally { hold.close() }
 }
 
+@OptIn(RawShell::class)
 private suspend fun uploadPbsAdzanFile(graph: AppGraph, tvId: TvId, subuh: Boolean, bytes: ByteArray) {
     require(bytes.size in (32 * 1024)..(15 * 1024 * 1024)) { "Ukuran MP3 harus 32 KB sampai 15 MB." }
     val fileName = if (subuh) "adzan_subuh.mp3" else "adzan.mp3"
