@@ -1,0 +1,7 @@
+PBS CleanYourTV v1.0.13 cumulative build trigger.
+Manager versionCode 43 / versionName 1.0.13.
+Embedded Launcher versionCode 25 / versionName 3.7.0.
+Gemini AQ.* key validation and x-goog-api-key verification.
+Phone foreground GPS permission prompt on install/update with automatic prayer-location autofill.
+Wikimedia Commons online adzan catalogue with preview, license metadata, verified TV sync, and source receipt.
+Full cumulative build; retain v1.0.12 wallpaper, live wallpaper, TV settings, football, prayer, adzan and ADB transfer features.
