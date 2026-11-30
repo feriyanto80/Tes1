@@ -140,78 +140,34 @@ once(p,
 # error page or an incomplete CDN response as a .mp4 wallpaper.
 p = FEATURE / "WallpaperStudio.kt"
 s = p.read_text()
-old_download = '''private fun downloadWallpaper(url: String, video: Boolean): ByteArray {
-    require(url.startsWith("https://")) { "URL file bukan HTTPS." }
-    val limit = if (video) 40L * 1024 * 1024 else 24L * 1024 * 1024
-    val connection = URL(url).openConnection() as HttpURLConnection
-    connection.connectTimeout = 15000
-    connection.readTimeout = 30000
-    connection.instanceFollowRedirects = true
-    connection.setRequestProperty("User-Agent", "PBS-CleanYourTV-Manager/1.0.8")
-    try {
-        val code = connection.responseCode
-        if (code !in 200..299) throw IllegalStateException("HTTP " + code)
-        if (connection.contentLengthLong > limit) throw IllegalStateException("File melebihi batas " + (limit / 1024 / 1024) + " MB.")
-        val output = ByteArrayOutputStream()
-        connection.inputStream.use { input ->
-            val buffer = ByteArray(32768)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                output.write(buffer, 0, n)
-            }
-        }
-        val bytes = output.toByteArray()
-        if (bytes.isEmpty()) throw IllegalStateException("File kosong.")
-        if (!video) {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalStateException("File bukan gambar yang valid.")
-        } else if (bytes.size < 100 * 1024) {
-            throw IllegalStateException("Video terlalu kecil atau tidak lengkap.")
-        }
-        return bytes
-    } finally {
-        connection.disconnect()
-    }
-}
-'''
-# The v1.0.8 source enforces the limit while streaming; patch that function
-# conservatively without weakening the existing bounded read.
-if old_download in s:
-    new_download = old_download.replace(
-        '''        if (code !in 200..299) throw IllegalStateException("HTTP " + code)
+# Validate the HTTP media type and the MP4 container before forwarding bytes to Launcher.
+# The existing download loop already enforces the 40 MB bound while streaming.
+p = FEATURE / "WallpaperStudio.kt"
+s = p.read_text()
+once(p,
+'''        if (code !in 200..299) throw IllegalStateException("HTTP " + code)
         if (connection.contentLengthLong > limit)''',
-        '''        if (code !in 200..299) throw IllegalStateException("HTTP " + code)
+'''        if (code !in 200..299) throw IllegalStateException("HTTP " + code)
         val contentType = (connection.contentType ?: "").lowercase()
         if (video && contentType.isNotBlank() && !contentType.contains("video/") &&
             !contentType.contains("application/octet-stream") && !contentType.contains("application/mp4")) {
             throw IllegalStateException("Sumber tidak mengirim Content-Type video yang valid: " + contentType)
         }
-        if (connection.contentLengthLong > limit)'''
-    ).replace(
-        '''                if (n < 0) break
-                output.write(buffer, 0, n)''',
-        '''                if (n < 0) break
-                if (output.size().toLong() + n > limit) {
-                    throw IllegalStateException("File melebihi batas unduhan.")
-                }
-                output.write(buffer, 0, n)'''
-    ).replace(
-        '''        } else if (bytes.size < 100 * 1024) {
+        if (connection.contentLengthLong > limit)''',
+"download validates video content type")
+
+once(p,
+'''        } else if (bytes.size < 100 * 1024) {
             throw IllegalStateException("Video terlalu kecil atau tidak lengkap.")
         }''',
-        '''        } else {
+'''        } else {
             if (bytes.size < 100 * 1024) {
                 throw IllegalStateException("Video terlalu kecil atau tidak lengkap.")
             }
             val brand = String(bytes.copyOfRange(4, 8), StandardCharsets.US_ASCII)
             if (brand != "ftyp") throw IllegalStateException("Respons unduhan bukan kontainer MP4 yang valid.")
-        }'''
-    )
-    once(p, old_download, new_download, "bounded download validates MP4 content")
-else:
-    raise RuntimeError("Expected v1.0.8 downloadWallpaper implementation not found")
+        }''',
+"download validates MP4 container signature")
 
 # 3) Remove the API-key dialog callback from the gallery call. The dedicated
 #    Pixabay API Key row in Look > More options remains the only entry point.
