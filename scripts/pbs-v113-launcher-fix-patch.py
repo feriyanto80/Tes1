@@ -16,13 +16,11 @@ def once(path, old, new, label):
 # the same allow-listed ThemeProvider used by v1.0.12.
 p = JAVA / "ThemeFiles.java"
 s = p.read_text()
-old = '|| "adzan.mp3".equals(name) || "adzan_subuh.mp3".equals(name) ? name : null;'
-new = '''|| "adzan.mp3".equals(name) || "adzan_subuh.mp3".equals(name)
-                    || "adzan_source.txt".equals(name) || "adzan_subuh_source.txt".equals(name) ? name : null;'''
+marker = '"adzan_subuh.mp3".equals(name)'
 if '"adzan_source.txt".equals(name)' not in s:
-    if s.count(old) != 1:
+    if s.count(marker) != 1:
         raise RuntimeError("ThemeFiles adzan attribution allow-list anchor mismatch")
-    s = s.replace(old, new, 1)
+    s = s.replace(marker, marker + '\\n                    || "adzan_source.txt".equals(name) || "adzan_subuh_source.txt".equals(name)', 1)
 p.write_text(s)
 
 # Receiver validation must accept current Google AI Studio AQ.* keys as well as
