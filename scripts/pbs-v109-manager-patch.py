@@ -127,7 +127,6 @@ new = '''private fun ColumnScope.LookFooter(
 }
 '''
 once(p, old, new, "Look footer wallpaper action")
-p.write_text(s)
 
 # 3) Use the same Launcher ThemeProvider used by the working Look transfer.
 #    Stage through /data/local/tmp, write as the Launcher UID, then read back and verify SHA-256.
