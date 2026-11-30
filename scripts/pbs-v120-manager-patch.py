@@ -35,7 +35,8 @@ s=p.read_text().replace('code>=29) {"Update Launcher TV ke 3.7.4 melalui Manager
 p.write_text(s)
 # Provider key test and team search are explicit user actions, never a background poll.
 p=F/"PbsTvSettingsSheet.kt"
-edit(p,'    var searching by remember { mutableStateOf(false) }','''    var searching by remember { mutableStateOf(false) }
+edit(p,'    var teams by remember { mutableStateOf<List<FotMobTeam>>(emptyList()) }\n    var searching by remember { mutableStateOf(false) }','''    var teams by remember { mutableStateOf<List<FotMobTeam>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
     var teamsFromApi by remember { mutableStateOf(false) }
     var apiTesting by remember { mutableStateOf(false) }
     var apiStatus by remember { mutableStateOf("") }''')
