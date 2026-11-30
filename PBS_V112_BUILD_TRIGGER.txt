@@ -5,3 +5,4 @@ Retry after correcting Launcher static release gates.
 Retry after adding a foreground wallpaper transfer progress dialog and aligning validation gates.
 Trigger build after enabling the v113 branch in workflow.
 Retry foreground progress patch with v1.0.11 header text.
+Retry Manager compile after adding the required RawShell opt-in to ADB sync.
