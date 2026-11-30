@@ -509,6 +509,43 @@ if "internal fun PixabayKeyDialog(" in s:
     raise RuntimeError("PixabayKeyDialog already exists unexpectedly")
 p.write_text(s.rstrip() + "\n\n" + dialog + "\n")
 
+# Ensure the More options rows are present in the final LookMorePage source.
+# This final idempotent check is deliberately performed after all other file edits.
+more_path = DESIGN / "LookMorePage.kt"
+more_text = more_path.read_text()
+more_marker = '    // "Use {style}\'s own settings": an outlined button that names what it does, with the count.'
+if "cyt_look_wallpaper_item" not in more_text:
+    if more_text.count(more_marker) != 1:
+        raise RuntimeError("Cannot locate LookMorePage insertion point for wallpaper rows")
+    rows = '''    // PBS: image, live video and the one-time API key are managed from More options.
+    if (onWallpaper != null || onLiveWallpaper != null || onManageApiKey != null) {
+        LookSection(stringResource(R.string.cyt_look_wallpaper_section))
+        ListGroup {
+            if (onWallpaper != null) {
+                ListRow(stringResource(R.string.cyt_look_wallpaper_item),
+                    subtitle = stringResource(R.string.cyt_look_wallpaper_desc), onClick = onWallpaper)
+                ListDivider()
+            }
+            if (onLiveWallpaper != null) {
+                ListRow(stringResource(R.string.cyt_look_live_wallpaper_item),
+                    subtitle = stringResource(R.string.cyt_look_live_wallpaper_desc), onClick = onLiveWallpaper)
+                ListDivider()
+            }
+            if (onManageApiKey != null) {
+                ListRow(stringResource(R.string.cyt_look_pixabay_key_item),
+                    subtitle = stringResource(R.string.cyt_look_pixabay_key_desc), onClick = onManageApiKey)
+            }
+        }
+    }
+
+'''
+    more_path.write_text(more_text.replace(more_marker, rows + more_marker, 1))
+more_text = more_path.read_text()
+if not all(x in more_text for x in ("onWallpaper: (() -> Unit)?", "onLiveWallpaper: (() -> Unit)?",
+                                     "cyt_look_wallpaper_item", "cyt_look_live_wallpaper_item",
+                                     "cyt_look_pixabay_key_item")):
+    raise RuntimeError("LookMorePage final source is missing one or more wallpaper/API-key rows")
+
 # 9) Static release gates. Fail the build if the UI reintroduces the old footer or asks for a key per gallery.
 look = (FEATURE / "LookSheet.kt").read_text()
 more = (DESIGN / "LookMorePage.kt").read_text()
@@ -518,7 +555,7 @@ vault = (APP / "PixabayKeyVault.kt").read_text()
 checks = {
     "Wallpaper and Live Wallpaper are rows under More options": "cyt_look_wallpaper_item" in more and "cyt_look_live_wallpaper_item" in more,
     "Pixabay API Key is managed from More options": "cyt_look_pixabay_key_item" in more,
-    "No wallpaper action remains in Look footer": "Wallpaper & Live Wallpaper" not in look and "onOpenWallpaper" not in look,
+    "No wallpaper action remains in Look footer": "onOpenWallpaper" not in look and "wallpaperStudioOpen = true" not in look,
     "LookEditor routes More options actions": "onLiveWallpaper = onLiveWallpaper" in editor,
     "Gallery uses the Manager's saved API key": "pixabayApiKey.trim()" in gallery and "var apiKey by remember" not in gallery,
     "Gallery offers Put it on the TV": "Put it on the TV" in gallery,
