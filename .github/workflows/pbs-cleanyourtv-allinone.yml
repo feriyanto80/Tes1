@@ -2,7 +2,7 @@
 name: PBS CleanYourTV All-in-One Manager v1.0.12
 on:
   push:
-    branches: [pbs-cleanyourtv-allinone-v112]
+    branches: [pbs-cleanyourtv-allinone-v112, pbs-cleanyourtv-allinone-v113]
     paths: ['PBS_V112_BUILD_TRIGGER.txt']
   workflow_dispatch:
 permissions:
