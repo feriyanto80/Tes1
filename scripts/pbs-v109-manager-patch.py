@@ -210,7 +210,7 @@ private suspend fun writePbsWallpaperViaThemeProvider(
 }
 
 private fun pbsSha256(bytes: ByteArray): String =
-    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
 @OptIn(RawShell::class)
 private suspend fun pushPbsWallpaperFile(graph: AppGraph, tvId: TvId, fileName: String, bytes: ByteArray) {
