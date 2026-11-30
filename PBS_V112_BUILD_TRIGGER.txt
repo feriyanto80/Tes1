@@ -2,3 +2,4 @@ PBS CleanYourTV v1.0.12 cumulative release trigger.
 Includes infinite wallpaper galleries, Manager football/prayer/adzan controls, encrypted Gemini API key storage and TV sync.
 Retry build after adjusting ThemeProvider allow-list for v1.0.11 acknowledgement baseline.
 Retry after correcting Launcher static release gates.
+Retry after adding RawShell opt-in annotations.
