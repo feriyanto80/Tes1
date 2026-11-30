@@ -116,12 +116,12 @@ internal fun PbsTvSettingsSheet(
                     if (teams.isNotEmpty()) {
                         Column(Modifier.fillMaxWidth().heightIn(max = 140.dp).verticalScroll(rememberScrollState())) {
                             teams.take(20).forEach { t ->
-                                TextButton(Modifier.fillMaxWidth(), onClick = {
+                                TextButton(onClick = {
                                     draft = draft.copy(teamId = t.id, teamName = t.name, teamLeague = t.league)
                                     teamQuery = t.name
                                     teams = emptyList()
                                     status = "Tim dipilih: " + t.name
-                                }) {
+                                }, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.fillMaxWidth()) {
                                         Text(t.name)
                                         if (t.league.isNotBlank()) Text(t.league, style = MaterialTheme.typography.bodySmall)
