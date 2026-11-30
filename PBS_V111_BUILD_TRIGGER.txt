@@ -9,3 +9,4 @@ Changes:
 - Verify media and attribution via ThemeProvider SHA-256; wait for Launcher acknowledgement rather than reading the consumable marker.
 - Retain muted, looping MP4 rendering in the TV Launcher.
 Release: PBS-CleanYourTV-Manager-Full-v1.0.11.apk
+Retry build: workflow output path and artifact label now both target PBS-CleanYourTV-Manager-Full-v1.0.11.apk.
