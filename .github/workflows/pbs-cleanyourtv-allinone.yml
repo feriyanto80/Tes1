@@ -960,6 +960,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.10
+          name: PBS-CleanYourTV-Manager-Full-v1.0.11
           path: output/*.apk
           if-no-files-found: error
