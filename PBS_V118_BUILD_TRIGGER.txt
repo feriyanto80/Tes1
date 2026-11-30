@@ -1,0 +1,1 @@
+PBS CleanYourTV v1.0.18 — Responsive PBS Branding & Live Wallpaper Infinite Playback. Manager 48, Launcher 3.7.3/28. Embedded user-supplied PBS logo, password-protected custom settings, single surface-aware muted MediaPlayer, frame watchdog, independent of still rotation. Preserve v1.0.17.
