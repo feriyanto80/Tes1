@@ -1,9 +1,9 @@
-# PBS v1.0.17 cumulative: logo provider repair and standalone Logo TV menu.
-name: PBS CleanYourTV All-in-One Manager v1.0.17
+# PBS v1.0.18 cumulative: default PBS branding and frame-aware infinite video playback.
+name: PBS CleanYourTV All-in-One Manager v1.0.18
 on:
   push:
-    branches: [pbs-cleanyourtv-allinone-v117]
-    paths: ['PBS_V117_BUILD_TRIGGER.txt']
+    branches: [pbs-cleanyourtv-allinone-v118]
+    paths: ['PBS_V118_BUILD_TRIGGER.txt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -714,6 +714,11 @@ jobs:
         run: |
           python3 ../scripts/pbs-v117-launcher-logo-fix.py
           git diff --check
+      - name: Apply PBS v1.0.18 embedded branding and frame-aware infinite playback
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v118-launcher-patch.py
+          git diff --check
       - name: Build original extended TV launcher
         working-directory: source/launcher
         run: |
@@ -856,6 +861,11 @@ jobs:
         run: |
           python3 ../scripts/pbs-v117-manager-logo-fix.py
           git diff --check
+      - name: Apply PBS v1.0.18 protected branding controls
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v118-manager-patch.py
+          git diff --check
       - name: Locate installed SDK and prepare API 37
         run: |
           set -euo pipefail
@@ -977,7 +987,7 @@ jobs:
           p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
           p=manager/'app/build.gradle.kts'
           s=p.read_text()
-          assert 'versionCode = 47' in s and 'versionName = "1.0.17"' in s
+          assert 'versionCode = 48' in s and 'versionName = "1.0.18"' in s
           p.write_text(s)
           # Distinguish this unofficial phone build from the original.
           for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
@@ -1004,18 +1014,24 @@ jobs:
           APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
           test -s "$APK"
           "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.17.apk /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.17.apk
+          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.18.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.18.apk
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
-          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.17.apk')
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.18.apk')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               assert 'tv/cleanyour/core/planner/home-helper' in z.namelist(), 'Home Helper marker absent'
               assert 'tv/cleanyour/core/planner/wizard-stays-any-brand' not in z.namelist(), 'Unexpected safety override'
               print('Safe Home Helper marker verified; global R0 override disabled')
               assert 'assets/postal/13.json' in z.namelist(), 'Manager postal index missing'
+              assert hashlib.sha256(z.read('assets/pbs-default-brand.webp')).hexdigest() == '6d914ae10af227a6fe6a4f51cf807040fb7816988818743dab5bc88c959c759c'
+              import io
+              with zipfile.ZipFile(io.BytesIO(z.read('assets/bundled/cleanyourtv-launcher.apk'))) as embedded:
+                  assert embedded.testzip() is None
+                  assert embedded.read('assets/pbs-default-brand.webp') == z.read('assets/pbs-default-brand.webp')
+              print('PASS: same supplied PBS logo embedded in Manager and Launcher')
               for name in ('cleanyourtv-launcher.apk','cleanyourtv-curtain.apk','index.json','index.json.minisig','keys.json','keys.json.minisig'):
                   asset='assets/bundled/'+name
                   data=z.read(asset)
@@ -1025,6 +1041,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.17
+          name: PBS-CleanYourTV-Manager-Full-v1.0.18
           path: output/*.apk
           if-no-files-found: error
