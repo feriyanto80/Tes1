@@ -2,3 +2,4 @@ PBS CleanYourTV v1.0.9 cumulative full build trigger.
 Base: v1.0.8 cumulative Manager + Launcher + all retained PBS extensions.
 Changes: move Wallpaper/Live Wallpaper into the existing Look sheet; remove the separate Home menu row; transfer image, MP4, API key, attribution, and apply marker through the Launcher's existing ThemeProvider; verify every staged file by SHA-256; wait for Launcher marker consumption; persist Pixabay API key in the encrypted Manager vault.
 Release: PBS-CleanYourTV-Manager-Full-v1.0.9.apk
+Retry: v1.0.9 launcher patch is standalone and no longer replays v1.0.8 modifications.
