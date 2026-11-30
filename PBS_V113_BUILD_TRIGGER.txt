@@ -8,3 +8,4 @@ Full cumulative build; retain v1.0.12 wallpaper, live wallpaper, TV settings, fo
 Retry build after making the Launcher ThemeFiles allow-list patch resilient to the v1.0.12 source structure.
 Retry build after aligning the AppRoot permission-prompt anchor with the pinned upstream source.
 Retry build after inserting the permission request around the cumulative Manager API-key state block.
+Retry build after adding androidx.activity.compose to feature:launcher for the GPS permission launcher.
