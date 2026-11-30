@@ -276,6 +276,7 @@ s = s.replace(old, new, 1)
 
 helpers = r'''
 
+@OptIn(RawShell::class)
 private suspend fun syncPbsTvSettings(
     graph: AppGraph,
     tvId: TvId,
