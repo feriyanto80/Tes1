@@ -72,9 +72,12 @@ new = '''internal fun LookSheet(
 once(p, old, new, "LookSheet callback contract")
 
 s = p.read_text()
-once(p, "    val editor = state.lookEditor() ?: return\n",
-     "    val editor = state.lookEditor() ?: return\n    var wallpaperStudioOpen by remember { mutableStateOf(false) }\n",
-     "Look sheet wallpaper panel state")
+once(p, '''    val editor = state.lookEditor() ?: return
+    LookEditorSheet(
+''', '''    val editor = state.lookEditor() ?: return
+    var wallpaperStudioOpen by remember { mutableStateOf(false) }
+    LookEditorSheet(
+''', "Look sheet wallpaper panel state")
 
 s = p.read_text()
 once(p, "        footer = { page -> LookFooter(editor, page, onIntent) },\n",
