@@ -1,9 +1,9 @@
-# PBS v1.0.10 cumulative build: More options wallpaper flow + persistent Manager API key.
-name: PBS CleanYourTV All-in-One Manager v1.0.10
+# PBS v1.0.11 cumulative build: separate wallpaper galleries + reliable live-video handoff.
+name: PBS CleanYourTV All-in-One Manager v1.0.11
 on:
   push:
-    branches: [pbs-cleanyourtv-allinone-v110]
-    paths: ['PBS_V110_BUILD_TRIGGER.txt']
+    branches: [pbs-cleanyourtv-allinone-v111]
+    paths: ['PBS_V111_BUILD_TRIGGER.txt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -689,6 +689,11 @@ jobs:
         run: |
           python3 ../scripts/pbs-v109-launcher-patch.py
           git diff --check
+      - name: Apply PBS v1.0.11 Launcher apply acknowledgement
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v111-launcher-patch.py
+          git diff --check
       - name: Build original extended TV launcher
         working-directory: source/launcher
         run: |
@@ -785,6 +790,11 @@ jobs:
         working-directory: manager
         run: |
           python3 ../scripts/pbs-v110-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.11 separate wallpaper galleries and live-video handoff
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v111-manager-patch.py
           git diff --check
       - name: Locate installed SDK and prepare API 37
         run: |
@@ -906,7 +916,7 @@ jobs:
           assert s.count('applicationId = "tv.cleanyour.app"')==1
           p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
           p=manager/'app/build.gradle.kts'
-          s=p.read_text().replace('versionCode = 30','versionCode = 40').replace('versionName = "0.4.8"','versionName = "1.0.10"')
+          s=p.read_text().replace('versionCode = 30','versionCode = 41').replace('versionName = "0.4.8"','versionName = "1.0.11"')
           p.write_text(s)
           # Distinguish this unofficial phone build from the original.
           for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
@@ -933,8 +943,8 @@ jobs:
           APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
           test -s "$APK"
           "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.10.apk /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.10.apk
+          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.11.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.11.apk
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
