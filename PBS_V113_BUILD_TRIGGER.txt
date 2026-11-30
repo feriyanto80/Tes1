@@ -7,3 +7,4 @@ Wikimedia Commons online adzan catalogue with preview, license metadata, verifie
 Full cumulative build; retain v1.0.12 wallpaper, live wallpaper, TV settings, football, prayer, adzan and ADB transfer features.
 Retry build after making the Launcher ThemeFiles allow-list patch resilient to the v1.0.12 source structure.
 Retry build after aligning the AppRoot permission-prompt anchor with the pinned upstream source.
+Retry build after inserting the permission request around the cumulative Manager API-key state block.
