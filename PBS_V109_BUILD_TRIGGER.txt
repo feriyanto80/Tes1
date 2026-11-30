@@ -4,3 +4,4 @@ Changes: move Wallpaper/Live Wallpaper into the existing Look sheet; remove the 
 Release: PBS-CleanYourTV-Manager-Full-v1.0.9.apk
 Retry: v1.0.9 launcher patch is standalone and no longer replays v1.0.8 modifications.
 Retry: target the LookSheet editor anchor uniquely; HomeScreen and LookContent share the same editor-state line.
+Retry: scope the footer patch to LookEditorSheet (LookContent has a second footer call) and keep its preview callback optional.
