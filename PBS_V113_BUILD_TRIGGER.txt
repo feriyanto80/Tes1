@@ -9,3 +9,4 @@ Retry build after making the Launcher ThemeFiles allow-list patch resilient to t
 Retry build after aligning the AppRoot permission-prompt anchor with the pinned upstream source.
 Retry build after inserting the permission request around the cumulative Manager API-key state block.
 Retry build after adding androidx.activity.compose to feature:launcher for the GPS permission launcher.
+Retry build after routing on-demand GPS permission through the existing AppRoot Activity Result launcher; no new feature-module dependency.
