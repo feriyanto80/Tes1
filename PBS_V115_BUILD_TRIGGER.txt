@@ -1,0 +1,3 @@
+PBS CleanYourTV v1.0.15 — SHARP Google TV Safe Home Helper
+Cumulative v1.0.13; Manager code 45; Launcher 3.7.0 unchanged.
+Enable existing opt-in helper only for AQUOS-TVW24A / gilmore / SDK 34 when wizard blocks takeover. Preserve all safeguards.
