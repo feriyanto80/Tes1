@@ -59,7 +59,6 @@ once(p,
     // "Use {style}'s own settings": an outlined button that names what it does, with the count.
 ''',
 "insert wallpaper choices under More options")
-p.write_text(s)
 
 # 2) Carry optional More options actions through the shared Look editor.
 p = DESIGN / "LookEditor.kt"
@@ -119,7 +118,6 @@ once(p,
                             )
 ''',
 "wire More options callbacks")
-p.write_text(s)
 
 # 3) User-facing labels in the existing design resource bundle.
 s = STRINGS.read_text()
@@ -195,7 +193,6 @@ once(p,
     )
 ''',
 "render gallery and Manager API key dialog")
-p.write_text(s)
 
 # Restore the original Look footer: Wallpaper actions no longer appear under Undo changes.
 p = FEATURE / "LookSheet.kt"
@@ -219,7 +216,6 @@ new_footer = '''private fun ColumnScope.LookFooter(editor: LookEditorState, page
     LookSendFooter(editor, page, onPut = { onIntent(HomeScreenIntent.UseLook) }, onEdit = { onIntent(HomeScreenIntent.Look(it)) })
 '''
 once(p, old_footer, new_footer, "remove wallpaper action from Look footer")
-p.write_text(s)
 
 # 5) HomeScreen routes the persistent Manager key and explicit sync action to LookSheet.
 p = FEATURE / "HomeScreen.kt"
@@ -244,7 +240,6 @@ once(p,
     )
 ''',
 "pass sync callback into LookSheet")
-p.write_text(s)
 
 # 6) Separate durable Manager storage from TV sync. A TV sync failure must never lose the saved key.
 p = APP / "PixabayKeyVault.kt"
