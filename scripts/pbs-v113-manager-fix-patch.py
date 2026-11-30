@@ -97,12 +97,12 @@ internal object PbsPhoneLocation {
         var best: Location? = null
         var finished = false
         var listener: LocationListener? = null
-        lateinit var timeout: Runnable
+        var timeout: Runnable? = null
 
         fun finish(location: Location?, error: String?) {
             if (finished) return
             finished = true
-            handler.removeCallbacks(timeout)
+            timeout?.let { handler.removeCallbacks(it) }
             listener?.let { runCatching { manager.removeUpdates(it) } }
             callback(location, error)
         }
@@ -118,7 +118,7 @@ internal object PbsPhoneLocation {
             if (best != null) finish(best, null)
             else finish(null, "Lokasi belum ditemukan. Pastikan GPS dan koneksi lokasi HP aktif.")
         }
-        handler.postDelayed(timeout, 20_000L)
+        handler.postDelayed(timeout!!, 20_000L)
 
         if (Build.VERSION.SDK_INT >= 30) {
             for (provider in providers) {
