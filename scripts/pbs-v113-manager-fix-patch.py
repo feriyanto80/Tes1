@@ -737,8 +737,7 @@ for item in ["import android.content.Context\n", "import android.content.pm.Pack
         s = s.replace(anchor, anchor + "\n" + item, 1)
 
 old = '''    val scope = rememberCoroutineScope()
-
-    // 0.4.6 (REPORTING-PROPOSAL 2.2): a card's'''
+    var pixabayApiKey by remember(context) { mutableStateOf(PixabayKeyVault.read(context)) }'''
 new = '''    val scope = rememberCoroutineScope()
     val pbsLocationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -764,8 +763,8 @@ new = '''    val scope = rememberCoroutineScope()
             }
         }
     }
+    var pixabayApiKey by remember(context) { mutableStateOf(PixabayKeyVault.read(context)) }'''
 
-    // 0.4.6 (REPORTING-PROPOSAL 2.2):'''
 if old in s:
     s = s.replace(old, new, 1)
 elif "pbsLocationPermissionLauncher" not in s:
