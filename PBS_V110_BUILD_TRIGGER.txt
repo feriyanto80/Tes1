@@ -11,3 +11,4 @@ Changes:
 - Verify ThemeProvider transfer and wait for Launcher apply confirmation.
 Release: PBS-CleanYourTV-Manager-Full-v1.0.10.apk
 Retry: align the v1.0.10 gallery header patch with the v1.0.9-generated header text.
+Retry: replace the Manager callbacks by bounded source markers so AppRoot formatting changes cannot bypass the durable-save and explicit-sync wiring.
