@@ -1,0 +1,1 @@
+PBS CleanYourTV v1.0.21 cumulative: FootballData.io Bearer API + account usage/team search; Automatic provider priority; weather widget using saved GPS/postal coordinates; CPU/RAM/thermal Resource Center; individual widget visibility for prayer/adzan, calendar, football, weather and resources; v1.0.18 live wallpaper baseline retained unchanged.
