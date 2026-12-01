@@ -93,7 +93,7 @@ p.write_text(s)
 checks = {
     "secondary row has deterministic parent height": "targetHeightDp = (primaryVisible ? 140 : 0) + ((showWeather || showResource) ? 150 : 0)" in (J / "HomeWidgets.java").read_text(),
     "secondary row forces a layout pass": "secondaryRow.requestLayout();" in (J / "HomeWidgets.java").read_text(),
-    "Launcher logs all five widget states": all(x in (J / "HomeWidgets.java").read_text() for x in ("PBS_WIDGETS", "show_weather", "show_resource_center")),
+    "Launcher logs all five widget states": all(x in (J / "HomeWidgets.java").read_text() for x in ("PBS_WIDGETS", "PREF_SHOW_WEATHER", "PREF_SHOW_RESOURCE_CENTER")),
     "TV writes post-commit widget state read-back": "pbs-manager-settings-state.txt" in (J / "PbsManagerSettings.java").read_text() and "show_resource_center=" in (J / "PbsManagerSettings.java").read_text(),
     "state read-back is exposed through ThemeProvider": "pbs-manager-settings-state.txt" in (J / "ThemeFiles.java").read_text(),
     "legacy ACK remains requestId-only": "out.write(requestId.getBytes(StandardCharsets.UTF_8))" in (J / "PbsManagerSettings.java").read_text(),
