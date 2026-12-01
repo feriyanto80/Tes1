@@ -9,3 +9,5 @@ Retry 3: align source-specific polling patch with v1.0.20's existing multi-provi
 Retry 4: preserve the XML widget-row restructuring instead of overwriting it with the pre-edit buffer; validate weather fields from HomeWidgets.
 
 Retry 5: remove duplicate calendar preference declaration and call existing HomeWidgets.get(url) helper.
+
+Retry 6: Manager version bump now targets app/build.gradle.kts from the Manager module root.
