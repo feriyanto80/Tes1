@@ -11,3 +11,5 @@ Retry 4: preserve the XML widget-row restructuring instead of overwriting it wit
 Retry 5: remove duplicate calendar preference declaration and call existing HomeWidgets.get(url) helper.
 
 Retry 6: Manager version bump now targets app/build.gradle.kts from the Manager module root.
+
+Retry 7: correct final Manager version assertion path; actual version bump already applied in previous run.
