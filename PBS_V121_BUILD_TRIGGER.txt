@@ -13,3 +13,5 @@ Retry 5: remove duplicate calendar preference declaration and call existing Home
 Retry 6: Manager version bump now targets app/build.gradle.kts from the Manager module root.
 
 Retry 7: correct final Manager version assertion path; actual version bump already applied in previous run.
+
+Retry 8: extend protected Manager settings receiver to persist calendar/weather/resource toggles and FootballData.io key/team ID to TV.
