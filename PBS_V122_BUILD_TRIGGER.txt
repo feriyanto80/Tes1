@@ -10,3 +10,5 @@ PBS CleanYourTV v1.0.22 cumulative release.
 Retry 1: mark the existing receiver startActivity(home) call instead of rewriting the Intent construction chain; this matches the actual generated v1.0.12 receiver.
 
 Retry 2: apply the Home-refresh intent extra in PbsManagerSettingsReceiver.java (the BroadcastReceiver), not in PbsManagerSettings.java (the JSON importer).
+
+Retry 3: point the Home-refresh regression check at PbsManagerSettingsReceiver.java, where the ADB BroadcastReceiver starts the Launcher.
