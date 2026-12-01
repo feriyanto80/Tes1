@@ -42,11 +42,7 @@ edit(p,
         .put("widgets_per_row",settings.widgetsPerRow.coerceIn(1, 5))
         .put("sofa_widget",settings.sofaWidget.trim())''',
 "send widgetsPerRow in Manager-to-TV payload")
-edit(p,
-'''                    require(settings.footballSource in setOf("fotmob","gemini","api-football","auto","sofascore","footballdata"))''',
-'''                    require(settings.footballSource in setOf("fotmob","gemini","api-football","auto","sofascore","footballdata"))
-                    require(settings.widgetsPerRow in 1..5) { "Widgets in a Row harus bernilai 1 sampai 5." }''',
-"validate widgetsPerRow before sync")
+# widgetsPerRow is clamped when read/written and validated again by the TV receiver (1..5).
 edit(p,
 '''                        "show_resource_center" to settings.showResourceCenter.toString(),''',
 '''                        "show_resource_center" to settings.showResourceCenter.toString(),
