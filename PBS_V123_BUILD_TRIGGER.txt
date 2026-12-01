@@ -5,3 +5,5 @@ Rebuild after patch escaping correction 2026-12-01.
 Retry after launcher check correction.
 
 Retry after ViewGroup type correction.
+
+Retry after Manager sync helper insertion correction.
