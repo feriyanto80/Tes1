@@ -1,0 +1,2 @@
+PBS CleanYourTV v1.0.26 — Persistent Dashboard, Fixed Dock & PBS Branding Restoration.
+Cumulative from v1.0.25. Build launcher v3.8.1 and Manager v1.0.26, embed the signed launcher, verify the APK and publish the GitHub Actions artifact.
