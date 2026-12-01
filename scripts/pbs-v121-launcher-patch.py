@@ -501,7 +501,7 @@ edit(p,
         try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader("/proc/stat"))) {
             String line = reader.readLine();
             if (line == null || !line.startsWith("cpu ")) return -1;
-            String[] fields = line.trim().split("\\\\s+");
+            String[] fields = line.trim().split("\\s+");
             if (fields.length < 5) return -1;
             long total = 0L;
             for (int i = 1; i < fields.length; i++) total += Long.parseLong(fields[i]);
