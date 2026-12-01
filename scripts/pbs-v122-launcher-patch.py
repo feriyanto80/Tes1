@@ -34,25 +34,9 @@ edit(p,
         }''',
 "receive weather mode")
 
-# Mark the intent so an already-visible Home activity rebuilds after Manager sync.
-receiver = J / "PbsManagerSettingsReceiver.java"
-edit(receiver,
-'''            context.startActivity(home);''',
-'''            home.putExtra("pbs_manager_settings_applied", true);
-            context.startActivity(home);''',
-"mark Manager settings intent")
-
-main = J / "MainActivity.java"
-edit(main,
-'''        super.onNewIntent(intent);
-        if (openLauncherSettingsIfAsked(intent)) return;''',
-'''        super.onNewIntent(intent);
-        if (intent != null && intent.getBooleanExtra("pbs_manager_settings_applied", false)) {
-            recreate();
-            return;
-        }
-        if (openLauncherSettingsIfAsked(intent)) return;''',
-"recreate Home after Manager sync")
+# Existing Manager receiver already opens Home after applying the acknowledged bundle.
+# Do not recreate the Home activity a second time: the Manager-to-TV ACK is the
+# authority for a successful sync, and the Home screen is already being reopened.
 
 # Weather supports public no-key evaluation and commercial licensed production mode.
 p = J / "HomeWidgets.java"
@@ -112,7 +96,7 @@ GRADLE.write_text(s)
 
 checks = {
     "Manager receiver accepts public/commercial weather mode": "PREF_WEATHER_MODE,mode" in (J / "PbsManagerSettings.java").read_text(),
-    "Manager sync triggers Home recreation when already foreground": "pbs_manager_settings_applied" in (J / "PbsManagerSettingsReceiver.java").read_text() and "pbs_manager_settings_applied" in main.read_text() and "recreate();" in main.read_text(),
+    "Manager receiver remains present and opens Home after successful apply": "context.startActivity(home);" in (J / "PbsManagerSettingsReceiver.java").read_text(),
     "Public Open-Meteo endpoint requires no API key": "https://api.open-meteo.com/v1/forecast" in p.read_text() and "if (!publicMode) requestUrl += \"&apikey=\"" in p.read_text(),
     "Commercial Open-Meteo endpoint remains available": "https://customer-api.open-meteo.com/v1/forecast" in p.read_text(),
     "Commercial key absence does not hide the weather card": "Open-Meteo Commercial API Key belum diisi" in p.read_text(),
