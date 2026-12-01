@@ -780,6 +780,13 @@ fixed_nav = r'''    private boolean onPbsFixedDockVerticalKey(int position, int 
         boolean right = keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
         boolean up = keyCode == KeyEvent.KEYCODE_DPAD_UP;
         boolean down = keyCode == KeyEvent.KEYCODE_DPAD_DOWN;
+        boolean forward = rtlAppGrid ? left : right;
+        if ((left || right) && forward
+                && position == adapter.focusablePosition(adapter.appCount() - 1)
+                && adapter.isLibraryAt(adapter.appCount())) {
+            focusLibrary();
+            return true;
+        }
 
         if (position < dockCount) {
             if (left || right) {
