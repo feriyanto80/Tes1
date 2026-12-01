@@ -56,12 +56,12 @@ edit(p,
         }''',
 '''        File state = new File(folder, "pbs-manager-settings-state.txt");
         String stateText = requestId
-                + "\\\\nshow_prayer=" + p.getBoolean(HomeWidgets.PREF_SHOW_PRAYER, true)
-                + "\\\\nshow_calendar=" + p.getBoolean(HomeWidgets.PREF_SHOW_CALENDAR, true)
-                + "\\\\nshow_football=" + p.getBoolean(HomeWidgets.PREF_SHOW_FOOTBALL, true)
-                + "\\\\nshow_weather=" + p.getBoolean(HomeWidgets.PREF_SHOW_WEATHER, false)
-                + "\\\\nshow_resource_center=" + p.getBoolean(HomeWidgets.PREF_SHOW_RESOURCE_CENTER, false)
-                + "\\\\nweather_mode=" + p.getString(HomeWidgets.PREF_WEATHER_MODE, "commercial");
+                + "\\nshow_prayer=" + p.getBoolean(HomeWidgets.PREF_SHOW_PRAYER, true)
+                + "\\nshow_calendar=" + p.getBoolean(HomeWidgets.PREF_SHOW_CALENDAR, true)
+                + "\\nshow_football=" + p.getBoolean(HomeWidgets.PREF_SHOW_FOOTBALL, true)
+                + "\\nshow_weather=" + p.getBoolean(HomeWidgets.PREF_SHOW_WEATHER, false)
+                + "\\nshow_resource_center=" + p.getBoolean(HomeWidgets.PREF_SHOW_RESOURCE_CENTER, false)
+                + "\\nweather_mode=" + p.getString(HomeWidgets.PREF_WEATHER_MODE, "commercial");
         try (FileOutputStream out = new FileOutputStream(state, false)) {
             out.write(stateText.getBytes(StandardCharsets.UTF_8));
             out.getFD().sync();
@@ -84,8 +84,8 @@ edit(p,
 
 p = GRADLE
 s = p.read_text()
-s, n1 = re.subn(r"versionCode\\s+32\\b", "versionCode 33", s, count=1)
-s, n2 = re.subn(r"versionName\\s+'3\\.7\\.7'", "versionName '3.7.8'", s, count=1)
+s, n1 = re.subn(r"versionCode\s+32\b", "versionCode 33", s, count=1)
+s, n2 = re.subn(r"versionName\s+'3\.7\.7'", "versionName '3.7.8'", s, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError(f"Launcher v1.0.23 version bump mismatch: code={n1}, name={n2}")
 p.write_text(s)
