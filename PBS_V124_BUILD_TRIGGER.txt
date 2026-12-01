@@ -1,1 +1,3 @@
 PBS CleanYourTV v1.0.24 — five-widget row selector (1–5), PBS branding/header restoration, Wi-Fi SSID label, Manager-to-TV read-back.
+
+Retry after launcher patch write-order correction.
