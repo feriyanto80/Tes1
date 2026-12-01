@@ -288,11 +288,12 @@ s,n2=re.subn(r'versionName\\s*=\\s*"1\\.0\\.20"','versionName = "1.0.21"',s,coun
 if n1!=1 or n2!=1: raise RuntimeError(f"Manager version bump mismatch: code={n1}, name={n2}")
 p.write_text(s)
 
+sheet_path=F/"PbsTvSettingsSheet.kt"
 checks={
     "encrypted Footballdata key vault": (A/"FootballdataKeyVault.kt").is_file(),
     "Manager sync contains all widget toggles and FootballData fields": all(x in (A/"AppRoot.kt").read_text() for x in ("footballdata_key","footballdata_team","show_calendar","show_weather","show_resource_center")),
-    "Manager UI contains all five widget controls": all(x in p.read_text() for x in ("Tampilkan widget jadwal bola","Tampilkan widget Sholat & Adzan","Tampilkan kalender","Tampilkan cuaca hari ini","Tampilkan Resource Center")),
-    "FootballData usage test and team search": all(x in p.read_text() for x in ("testFootballdataKey","searchFootballdataTeams","account/usage","type=teams")),
+    "Manager UI contains all five widget controls": all(x in sheet_path.read_text() for x in ("Tampilkan widget jadwal bola","Tampilkan widget Sholat & Adzan","Tampilkan kalender","Tampilkan cuaca hari ini","Tampilkan Resource Center")),
+    "FootballData usage test and team search": all(x in sheet_path.read_text() for x in ("testFootballdataKey","searchFootballdataTeams","account/usage","type=teams")),
     "Manager version 1.0.21": "versionCode = 51" in (A/"app/build.gradle.kts").read_text() and 'versionName = "1.0.21"' in (A/"app/build.gradle.kts").read_text(),
 }
 for name,ok in checks.items(): print(("PASS" if ok else "FAIL")+": "+name)
