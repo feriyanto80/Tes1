@@ -174,8 +174,6 @@ edit(p,
 
     <!-- Cinematic top shelf''',
 "append weather and resource row")
-p.write_text(s)
-
 # ---------------------------------------------------------------------------
 # 2. HomeWidgets: visibility, responsive row layout, weather cache and
 #    low-overhead resource sampler. Weather follows the saved prayer GPS/postal
@@ -789,8 +787,8 @@ GRADLE.write_text(s)
 # Static safety checks for all required feature anchors.
 checks = {
     "five widgets and dynamic secondary row": all(x in XML.read_text() for x in ("widgetRowPrimary","widgetRowSecondary","weatherCard","resourceCard")),
-    "calendar/prayer/football plus weather/resource visibility": all(x in p.read_text() for x in ("PREF_SHOW_WEATHER","PREF_SHOW_RESOURCE_CENTER","maybeFetchWeather","updateResourceCenter")),
-    "weather cache and Open-Meteo attribution": "Open-Meteo" in XML.read_text() and "PREF_WEATHER_JSON" in p.read_text(),
+    "calendar/prayer/football plus weather/resource visibility": all(x in (J/"HomeWidgets.java").read_text() for x in ("PREF_SHOW_WEATHER","PREF_SHOW_RESOURCE_CENTER","maybeFetchWeather","updateResourceCenter")),
+    "weather cache and Open-Meteo attribution": "Open-Meteo" in XML.read_text() and "PREF_WEATHER_JSON" in (J/"HomeWidgets.java").read_text(),
     "FootballData Bearer auth and documented matches endpoint": "Authorization" in (J/"PbsFootballProviders.java").read_text() and "matches?team_id=" in (J/"PbsFootballProviders.java").read_text(),
     "Automatic FootballData fallback": "new String[]{PbsFootballProviders.FOOTBALLDATA,PbsFootballProviders.API,GEMINI,FOTMOB}" in (J/"FootballSource.java").read_text(),
     "Launcher 3.7.6": "versionCode 31" in GRADLE.read_text() and "3.7.6" in GRADLE.read_text(),
