@@ -112,7 +112,7 @@ GRADLE.write_text(s)
 
 checks = {
     "Manager receiver accepts public/commercial weather mode": "PREF_WEATHER_MODE,mode" in (J / "PbsManagerSettings.java").read_text(),
-    "Manager sync triggers Home recreation when already foreground": "pbs_manager_settings_applied" in (J / "PbsManagerSettings.java").read_text() and "pbs_manager_settings_applied" in main.read_text() and "recreate();" in main.read_text(),
+    "Manager sync triggers Home recreation when already foreground": "pbs_manager_settings_applied" in (J / "PbsManagerSettingsReceiver.java").read_text() and "pbs_manager_settings_applied" in main.read_text() and "recreate();" in main.read_text(),
     "Public Open-Meteo endpoint requires no API key": "https://api.open-meteo.com/v1/forecast" in p.read_text() and "if (!publicMode) requestUrl += \"&apikey=\"" in p.read_text(),
     "Commercial Open-Meteo endpoint remains available": "https://customer-api.open-meteo.com/v1/forecast" in p.read_text(),
     "Commercial key absence does not hide the weather card": "Open-Meteo Commercial API Key belum diisi" in p.read_text(),
