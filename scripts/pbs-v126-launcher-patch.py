@@ -163,7 +163,8 @@ replace_once(
 '''        int w = tileWidthPx(inner, parent.getHeight(), dockSize, rowsBelowDock, dockTitle, dockRow, density), h = tileHeightPx(w);
         View card = v.findViewById(R.id.card);''',
 '''        boolean pbsDockSurface = parent.getId() == R.id.dockGrid;
-        int w = pbsDockSurface ? tileWidthPx(inner, dockSize, density)
+        boolean pbsFixedGridSurface = "pbs-fixed-dock-grid".equals(parent.getTag());
+        int w = (pbsDockSurface || pbsFixedGridSurface) ? tileWidthPx(inner, dockSize, density)
                 : tileWidthPx(inner, parent.getHeight(), dockSize, rowsBelowDock, dockTitle, dockRow, density);
         int h = tileHeightPx(w);
         if (pbsDockSurface) {
@@ -300,11 +301,13 @@ final class PbsBrandLogo {
         row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
 
         ImageView logo = new ImageView(a);
+        logo.setVisibility(View.GONE);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setFocusable(false);
         logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 
         TextView fallback = new TextView(a);
+        fallback.setVisibility(View.GONE);
         fallback.setText("PBS");
         fallback.setTextColor(0xFFFFFFFF);
         fallback.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -476,9 +479,12 @@ replace_once(
         // no-dock themes retain the original one-RecyclerView behavior.
         if (!pbsFixedDock) {
             dockGrid.setVisibility(View.GONE);
+            grid.setTag(null);
             FrameLayout.LayoutParams gridParams = (FrameLayout.LayoutParams) grid.getLayoutParams();
             gridParams.bottomMargin = 0;
             grid.setLayoutParams(gridParams);
+        } else {
+            grid.setTag("pbs-fixed-dock-grid");
         }
         grid.setClipToPadding(true);
         rtlAppGrid = getResources().getBoolean(R.bool.rtl_app_grid);''',
