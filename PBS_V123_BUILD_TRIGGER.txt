@@ -3,3 +3,5 @@ PBS CleanYourTV v1.0.23 — deterministic five-widget row sizing and verified Ma
 Rebuild after patch escaping correction 2026-12-01.
 
 Retry after launcher check correction.
+
+Retry after ViewGroup type correction.
