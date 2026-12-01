@@ -127,7 +127,7 @@ edit(p,
     widgetColumnsBusy: Boolean = false,
     widgetColumnsStatus: String = "",
 ) {''',
-"LookEditorSheet widget row parameters", count=1)
+"LookEditorSheet and LookEditor widget row parameters", count=2)
 edit(p,
 '''            onManagePbsTvSettings = onManagePbsTvSettings, onManageGeminiApiKey = onManageGeminiApiKey)
 ''',
@@ -136,18 +136,6 @@ edit(p,
             widgetColumnsBusy = widgetColumnsBusy, widgetColumnsStatus = widgetColumnsStatus)
 ''',
 "forward widget row settings into LookEditor")
-edit(p,
-'''    onManageGeminiApiKey: (() -> Unit)? = null,
-) {
-    val unsent by rememberUpdatedState''',
-'''    onManageGeminiApiKey: (() -> Unit)? = null,
-    widgetColumns: Int? = null,
-    onWidgetColumnsChange: ((Int) -> Unit)? = null,
-    widgetColumnsBusy: Boolean = false,
-    widgetColumnsStatus: String = "",
-) {
-    val unsent by rememberUpdatedState''',
-"LookEditor widget row parameters", count=1)
 edit(p,
 '''                                onPick = photos?.let { p -> { p.pick { picked = it } } }, pictures = pictures, onUpdateHomeScreen = onUpdateHomeScreen,
                             )''',
