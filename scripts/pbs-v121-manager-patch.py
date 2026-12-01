@@ -24,6 +24,18 @@ s=s.replace("saved API-Football key","saved FootballData.io key")
 s=s.replace('[A-Za-z0-9_-]{16,128}','[A-Za-z0-9_-]{16,256}')
 (A/"FootballdataKeyVault.kt").write_text(s)
 
+# Separate encrypted vault for the commercial Open-Meteo credential.
+s=(A/"ApiFootballKeyVault.kt").read_text()
+s=s.replace("ApiFootballKeyVault","WeatherApiKeyVault")
+s=s.replace("pbs_secure_api_football_settings","pbs_secure_open_meteo_settings")
+s=s.replace("api_football_key_ciphertext","open_meteo_api_key_ciphertext")
+s=s.replace("pbs_manager_api_football_key_v1","pbs_manager_open_meteo_key_v1")
+s=s.replace("PBSApiFootballVault","PBSOpenMeteoVault")
+s=s.replace("API-Football API key","Open-Meteo Commercial API key")
+s=s.replace("saved API-Football key","saved Open-Meteo key")
+s=s.replace('[A-Za-z0-9_-]{16,128}','[A-Za-z0-9_-]{16,256}')
+(A/"WeatherApiKeyVault.kt").write_text(s)
+
 # ---------------------------------------------------------------------------
 # 2. Settings model, encrypted vault read/write and Manager-to-TV sync payload.
 # ---------------------------------------------------------------------------
@@ -36,6 +48,7 @@ edit(p,
     val apiFootballTeam: String = "",
     val footballdataKey: String = "",
     val footballdataTeam: String = "",
+    val weatherApiKey: String = "",
     val sofaWidget: String = "",
     val showCalendar: Boolean = true,
     val showWeather: Boolean = false,
@@ -51,6 +64,7 @@ edit(p,
             apiFootballTeam = p.getString("api_football_team", "") ?: "",
             footballdataKey = FootballdataKeyVault.read(context),
             footballdataTeam = p.getString("footballdata_team", "") ?: "",
+            weatherApiKey = WeatherApiKeyVault.read(context),
             sofaWidget = p.getString("sofa_widget", "") ?: "",
             showCalendar = p.getBoolean("show_calendar", true),
             showWeather = p.getBoolean("show_weather", false),
@@ -62,7 +76,9 @@ edit(p,
 '''        if(value.apiFootballKey.isBlank()) ApiFootballKeyVault.clear(context)
         else ApiFootballKeyVault.write(context,value.apiFootballKey,"gemini-2.5-flash")
         if(value.footballdataKey.isBlank()) FootballdataKeyVault.clear(context)
-        else FootballdataKeyVault.write(context,value.footballdataKey,"gemini-2.5-flash")''',
+        else FootballdataKeyVault.write(context,value.footballdataKey,"gemini-2.5-flash")
+        if(value.weatherApiKey.isBlank()) WeatherApiKeyVault.clear(context)
+        else WeatherApiKeyVault.write(context,value.weatherApiKey,"open-meteo-commercial")''',
 "encrypt FootballData key on save")
 edit(p,
 '''            .putString("api_football_team", value.apiFootballTeam)
@@ -88,6 +104,7 @@ edit(p,
         .put("api_football_team",settings.apiFootballTeam.trim())
         .put("footballdata_key",settings.footballdataKey.trim())
         .put("footballdata_team",settings.footballdataTeam.trim())
+        .put("weather_api_key",settings.weatherApiKey.trim())
         .put("show_calendar",settings.showCalendar)
         .put("show_weather",settings.showWeather)
         .put("show_resource_center",settings.showResourceCenter)
@@ -108,7 +125,9 @@ edit(p,
     var apiTesting by remember { mutableStateOf(false) }
     var apiStatus by remember { mutableStateOf("") }
     var fdApiTesting by remember { mutableStateOf(false) }
-    var fdApiStatus by remember { mutableStateOf("") }''',
+    var fdApiStatus by remember { mutableStateOf("") }
+    var weatherTesting by remember { mutableStateOf(false) }
+    var weatherStatus by remember { mutableStateOf("") }''',
 "Manager FootballData state")
 
 old='''                    listOf(listOf("auto" to "Automatic","api-football" to "API-Football"),
@@ -198,6 +217,22 @@ widgets='''                    Spacer(Modifier.height(4.dp))
                     Text("Cuaca mengikuti koordinat GPS/kode pos jadwal sholat. Resource Center menampilkan CPU, RAM dan status thermal Android.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(4.dp))
+                    Text("CUACA • OPEN-METEO COMMERCIAL", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    OutlinedTextField(draft.weatherApiKey,{draft=draft.copy(weatherApiKey=it.trim());weatherStatus=""},
+                        Modifier.fillMaxWidth(),singleLine=true,label={Text("Open-Meteo Commercial API Key")},
+                        visualTransformation=PasswordVisualTransformation(),enabled=!busy&&!weatherTesting)
+                    TextButton(enabled=!weatherTesting&&!busy&&validWeatherApiKey(draft.weatherApiKey),onClick={
+                        scope.launch {
+                            weatherTesting=true
+                            weatherStatus=try{withContext(Dispatchers.IO){testOpenMeteoKey(draft.weatherApiKey)}}
+                            catch(e:Exception){"Tes Open-Meteo gagal: "+(e.message?:"Koneksi gagal")}
+                            finally{weatherTesting=false}
+                        }
+                    }){Text(if(weatherTesting)"Menguji..." else "Test Weather API")}
+                    if(weatherStatus.isNotBlank())Text(weatherStatus,style=MaterialTheme.typography.bodySmall)
+                    Text("Untuk penggunaan PBS/perusahaan gunakan endpoint komersial dan API key. Data cuaca mengikuti lokasi GPS/kode pos jadwal sholat.",
+                        style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(4.dp))
                     Text("JADWAL SHOLAT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)'''
 edit(p,anchor,widgets,"add calendar weather and resource switches")
 edit(p,'Text("Tampilkan kartu bola", Modifier.weight(1f))','Text("Tampilkan widget jadwal bola", Modifier.weight(1f))',"rename football toggle")
@@ -206,6 +241,8 @@ edit(p,'Text("Tampilkan kartu sholat", Modifier.weight(1f))','Text("Tampilkan wi
 # Save-time validation: explicit FootballData mode requires both API key and team ID.
 anchor='''                        if(draft.apiFootballKey.isNotBlank()&&!validPbsApiKey(draft.apiFootballKey)) {status="Format API-Football key tidak valid.";return@Button}'''
 fd_validation='''                        if(draft.footballdataKey.isNotBlank()&&!validFootballdataKey(draft.footballdataKey)) {status="Format FootballData.io key tidak valid.";return@Button}
+                        if(draft.weatherApiKey.isNotBlank()&&!validWeatherApiKey(draft.weatherApiKey)) {status="Format Open-Meteo Commercial API key tidak valid.";return@Button}
+                        if(draft.showWeather&&!validWeatherApiKey(draft.weatherApiKey)) {status="Untuk penggunaan PBS, masukkan Open-Meteo Commercial API key sebelum mengaktifkan widget cuaca.";return@Button}
                         if(draft.footballSource=="footballdata"&&(!validFootballdataKey(draft.footballdataKey)||!draft.footballdataTeam.matches(Regex("[0-9]{1,12}")))) {status="Masukkan key dan pilih tim FootballData.io.";return@Button}
 '''
 edit(p,anchor,fd_validation+anchor,"validate FootballData configuration")
@@ -216,6 +253,26 @@ edit(p,anchor,fd_validation+anchor,"validate FootballData configuration")
 # ---------------------------------------------------------------------------
 with p.open("a") as f:
     f.write(r'''
+
+private fun validWeatherApiKey(key:String)=key.matches(Regex("[A-Za-z0-9_-]{16,256}"))
+
+private fun testOpenMeteoKey(key:String):String{
+    require(validWeatherApiKey(key)){"Open-Meteo Commercial API key belum valid."}
+    val url="https://customer-api.open-meteo.com/v1/forecast?latitude=-6.2088&longitude=106.8456&current=temperature_2m&timezone=Asia%2FJakarta&apikey="+java.net.URLEncoder.encode(key,"UTF-8")
+    val c=java.net.URL(url).openConnection() as java.net.HttpURLConnection
+    c.connectTimeout=10000;c.readTimeout=15000
+    try{
+        val code=c.responseCode
+        if(code!=200){
+            val detail=try{c.errorStream?.bufferedReader()?.use{it.readText()}?:""}catch(_:Exception){""}
+            throw IllegalStateException("HTTP "+code+(if(detail.isBlank())"" else " · "+detail.take(180)))
+        }
+        val root=JSONObject(c.inputStream.bufferedReader().use{it.readText()})
+        val temp=root.optJSONObject("current")?.optDouble("temperature_2m",Double.NaN)?:Double.NaN
+        require(!temp.isNaN()){"Respons cuaca tidak memiliki temperature_2m."}
+        return "Open-Meteo Commercial aktif · uji Jakarta "+temp+"°C"
+    }finally{c.disconnect()}
+}
 
 private fun validFootballdataKey(key:String)=key.matches(Regex("[A-Za-z0-9_-]{16,256}"))
 
@@ -291,9 +348,11 @@ p.write_text(s)
 sheet_path=F/"PbsTvSettingsSheet.kt"
 checks={
     "encrypted Footballdata key vault": (A/"FootballdataKeyVault.kt").is_file(),
+    "encrypted commercial weather key vault": (A/"WeatherApiKeyVault.kt").is_file(),
     "Manager sync contains all widget toggles and FootballData fields": all(x in (A/"AppRoot.kt").read_text() for x in ("footballdata_key","footballdata_team","show_calendar","show_weather","show_resource_center")),
     "Manager UI contains all five widget controls": all(x in sheet_path.read_text() for x in ("Tampilkan widget jadwal bola","Tampilkan widget Sholat & Adzan","Tampilkan kalender","Tampilkan cuaca hari ini","Tampilkan Resource Center")),
     "FootballData usage test and team search": all(x in sheet_path.read_text() for x in ("testFootballdataKey","searchFootballdataTeams","account/usage","type=teams")),
+    "Commercial weather API key and test": all(x in sheet_path.read_text() for x in ("weatherApiKey","testOpenMeteoKey","customer-api.open-meteo.com","validWeatherApiKey")),
     "Manager version 1.0.21": "versionCode = 51" in Path("app/build.gradle.kts").read_text() and 'versionName = "1.0.21"' in Path("app/build.gradle.kts").read_text(),
 }
 for name,ok in checks.items(): print(("PASS" if ok else "FAIL")+": "+name)
