@@ -35,7 +35,8 @@ edit(p,
 "receive weather mode")
 
 # Mark the intent so an already-visible Home activity rebuilds after Manager sync.
-edit(p,
+receiver = J / "PbsManagerSettingsReceiver.java"
+edit(receiver,
 '''            context.startActivity(home);''',
 '''            home.putExtra("pbs_manager_settings_applied", true);
             context.startActivity(home);''',
