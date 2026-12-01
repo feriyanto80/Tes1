@@ -1,3 +1,5 @@
 PBS CleanYourTV v1.0.21 cumulative: FootballData.io Bearer API + account usage/team search; Automatic provider priority; weather widget using saved GPS/postal coordinates; CPU/RAM/thermal Resource Center; individual widget visibility for prayer/adzan, calendar, football, weather and resources; v1.0.18 live wallpaper baseline retained unchanged.
 
 Retry 1: add PREF_SHOW_CALENDAR constant for the existing calendar visibility preference.
+
+Retry 2: repair Launcher arrangeCards regex and version-bump regexes; correct proc stat parser.
