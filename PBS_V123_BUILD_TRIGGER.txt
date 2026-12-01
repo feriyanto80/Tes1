@@ -7,3 +7,5 @@ Retry after launcher check correction.
 Retry after ViewGroup type correction.
 
 Retry after Manager sync helper insertion correction.
+
+Retry after embedded Manager version assertion update.
