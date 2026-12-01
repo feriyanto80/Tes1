@@ -735,8 +735,8 @@ replace_once(
 replace_once(
     p,
 '''        if (dockRow && (singleRow || position < COLUMNS)) {
-            // Dock: park it at the bottom of the screen and show the top shelf for this app.
-            // In a single row every tile is in the dock's row, which never scrolls vertically.
+            // Dock: park it at the bottom of the screen and show the top shelf for this app. In a single row
+            // every tile is in the dock's row, which never scrolls vertically.
             int decoratedTop = item.getTop() - (int) (6 * density);''',
 '''        if (dockRow && (singleRow || position < COLUMNS)) {
             if (pbsFixedDock) {
