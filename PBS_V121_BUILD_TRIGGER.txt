@@ -3,3 +3,5 @@ PBS CleanYourTV v1.0.21 cumulative: FootballData.io Bearer API + account usage/t
 Retry 1: add PREF_SHOW_CALENDAR constant for the existing calendar visibility preference.
 
 Retry 2: repair Launcher arrangeCards regex and version-bump regexes; correct proc stat parser.
+
+Retry 3: align source-specific polling patch with v1.0.20's existing multi-provider cache logic.
