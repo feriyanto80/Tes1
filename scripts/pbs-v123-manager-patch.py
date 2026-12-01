@@ -30,7 +30,7 @@ edit(p,
                     retry = RetryClass.IDEMPOTENT_READ))
         }.getOrNull()
         if (stateCheck != null && stateCheck.exit == 0) {
-            val stateLines = stateCheck.stdout.replace("\\\\r", "").trim().lines().map { it.trim() }
+            val stateLines = stateCheck.stdout.replace("\\r", "").trim().lines().map { it.trim() }
             if (stateLines.firstOrNull() == requestId) {
                 val actual = stateLines.drop(1).mapNotNull { line ->
                     val split = line.indexOf('=')
@@ -69,8 +69,8 @@ edit(p,
 # Bump the Manager release.
 p = Path("app/build.gradle.kts")
 s = p.read_text()
-s, n1 = re.subn(r"versionCode\\s*=\\s*52\\b", "versionCode = 53", s, count=1)
-s, n2 = re.subn(r'versionName\\s*=\\s*"1\\.0\\.22"', 'versionName = "1.0.23"', s, count=1)
+s, n1 = re.subn(r"versionCode\s*=\s*52\b", "versionCode = 53", s, count=1)
+s, n2 = re.subn(r'versionName\s*=\s*"1\.0\.22"', 'versionName = "1.0.23"', s, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError(f"Manager v1.0.23 version bump mismatch: code={n1}, name={n2}")
 p.write_text(s)
