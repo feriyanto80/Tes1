@@ -36,11 +36,9 @@ edit(p,
 
 # Mark the intent so an already-visible Home activity rebuilds after Manager sync.
 edit(p,
-'''            Intent home = new Intent(context, MainActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);''',
-'''            Intent home = new Intent(context, MainActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    .putExtra("pbs_manager_settings_applied", true);''',
+'''            context.startActivity(home);''',
+'''            home.putExtra("pbs_manager_settings_applied", true);
+            context.startActivity(home);''',
 "mark Manager settings intent")
 
 main = J / "MainActivity.java"
