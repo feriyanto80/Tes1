@@ -740,10 +740,32 @@ edit(p,
 "FootballData team cache key")
 # A conservative schedule avoids exhausting the small monthly quota on a TV left on all day.
 edit(p,
-'''        boolean fotmob = !FootballSource.GEMINI.equals(source);''',
+'''        boolean fotmob = FootballSource.FOTMOB.equals(source);
+        boolean multi = PbsFootballProviders.API.equals(source)||PbsFootballProviders.AUTO.equals(source);''',
 '''        boolean footballdata = PbsFootballProviders.FOOTBALLDATA.equals(source) || PbsFootballProviders.AUTO.equals(source);
-        boolean fotmob = !FootballSource.GEMINI.equals(source) && !PbsFootballProviders.SOFA.equals(source);''',
+        boolean fotmob = FootballSource.FOTMOB.equals(source);
+        boolean multi = PbsFootballProviders.API.equals(source)||PbsFootballProviders.AUTO.equals(source);''',
 "recognize low-quota FootballData source")
+edit(p,
+'''        if (fotmob && !cached.isEmpty()) {''',
+'''        if ((fotmob || footballdata || multi) && !cached.isEmpty()) {''',
+"recognize status-aware FootballData cache")
+edit(p,
+'''        if (fotmob) {''',
+'''        if (fotmob || footballdata || multi) {''',
+"recognize live FootballData status")
+edit(p,
+'''        } else if (!fotmob) {''',
+'''        } else if (!fotmob && !footballdata) {''',
+"separate FootballData due calculation")
+edit(p,
+'''        if(multi)retry=Math.max(retry,15*60_000L);''',
+'''        if(multi && !footballdata)retry=Math.max(retry,15*60_000L);''',
+"keep auto provider polling budget")
+edit(p,
+'''        if(multi && fetchedAt!=0)due=t-fetchedAt>=60*60_000L;''',
+'''        if(multi && !footballdata && fetchedAt!=0)due=t-fetchedAt>=60*60_000L;''',
+"keep API-Football polling budget")
 edit(p,
 '''        long retry = inPlay ? 60_000L : RETRY_MS;''',
 '''        long retry = footballdata ? (inPlay ? 10 * 60_000L : 30 * 60_000L) : (inPlay ? 60_000L : RETRY_MS);''',
