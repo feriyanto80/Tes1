@@ -1,1 +1,3 @@
 PBS CleanYourTV v1.0.25 — self-healing widget rows, measured PBS branding, responsive header and clean dock clipping.
+
+Retry after launcher patch syntax correction.
