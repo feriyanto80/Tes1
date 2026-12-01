@@ -268,11 +268,6 @@ edit(p,
         if (resource) startResourceTick(); else stopResourceTick();
         arrangeCards();''',
 "activate weather and resource updates")
-edit(p,
-'''    static final String PREF_SHOW_FOOTBALL = "widget_football";''',
-'''    static final String PREF_SHOW_FOOTBALL = "widget_football";
-    static final String PREF_SHOW_CALENDAR = "widget_calendar";''',
-"publish calendar preference")
 # Replace arrangeCards with primary three-card layout plus responsive two-card secondary row.
 s = p.read_text()
 pattern = re.compile(r"    private void arrangeCards\(\) \{.*?\n    \}\n\n    private String lastStyleKey", re.S)
@@ -391,7 +386,7 @@ edit(p,
             String body = null;
             String error = null;
             try {
-                body = get(url, null, 256 * 1024);
+                body = get(url);
                 JSONObject check = new JSONObject(body);
                 if (check.optJSONObject("current") == null) throw new Exception("Respons cuaca tidak lengkap");
                 prefs.edit().putString(PREF_WEATHER_JSON, body).putString(PREF_WEATHER_LOCATION, key)
