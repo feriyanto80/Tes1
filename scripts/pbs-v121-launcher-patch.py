@@ -271,10 +271,8 @@ edit(p,
         arrangeCards();''',
 "activate weather and resource updates")
 edit(p,
-'''    static final String PREF_SHOW_PRAYER = "widget_prayer";
-    static final String PREF_SHOW_FOOTBALL = "widget_football";''',
-'''    static final String PREF_SHOW_PRAYER = "widget_prayer";
-    static final String PREF_SHOW_FOOTBALL = "widget_football";
+'''    static final String PREF_SHOW_FOOTBALL = "widget_football";''',
+'''    static final String PREF_SHOW_FOOTBALL = "widget_football";
     static final String PREF_SHOW_CALENDAR = "widget_calendar";''',
 "publish calendar preference")
 # Replace arrangeCards with primary three-card layout plus responsive two-card secondary row.
