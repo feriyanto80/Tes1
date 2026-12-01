@@ -29,8 +29,10 @@ edit(p,
             rootParams.height = targetHeightPx;
             row.setLayoutParams(rootParams);
         }
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
+        if (row instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) row).setClipChildren(false);
+            ((android.view.ViewGroup) row).setClipToPadding(false);
+        }
         primaryRow.setClipChildren(false);
         primaryRow.setClipToPadding(false);
         secondaryRow.setClipChildren(false);
