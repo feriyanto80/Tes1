@@ -194,6 +194,7 @@ edit(p,
     private static final String PREF_WEATHER_JSON = "pbs_weather_json";
     private static final String PREF_WEATHER_AT = "pbs_weather_at";
     private static final String PREF_WEATHER_LOCATION = "pbs_weather_location";
+    static final String PREF_WEATHER_KEY = "pbs_open_meteo_commercial_key";
     private static final long WEATHER_REFRESH_MS = 30 * 60_000L;
     private final Runnable resourceTick = new Runnable() {
         @Override public void run() {
@@ -372,6 +373,13 @@ edit(p,
         String locationKey = String.format(java.util.Locale.US, "%.5f,%.5f", lat, lon);
         String cachedLocation = prefs.getString(PREF_WEATHER_LOCATION, "");
         String cached = prefs.getString(PREF_WEATHER_JSON, "");
+        String apiKey = prefs.getString(PREF_WEATHER_KEY, "");
+        if (apiKey == null || apiKey.trim().isEmpty()) {
+            weatherPlace.setText(prefs.getString(PREF_NAME, DEFAULT_NAME));
+            weatherCondition.setText("Atur Open-Meteo Commercial API Key di Manager");
+            weatherUpdated.setText("Sumber data: Open-Meteo");
+            return;
+        }
         if (!cached.isEmpty() && locationKey.equals(cachedLocation)) renderWeather(cached);
         long fetchedAt = prefs.getLong(PREF_WEATHER_AT, 0L);
         if (weatherFetching || (locationKey.equals(cachedLocation) &&
@@ -379,9 +387,10 @@ edit(p,
         weatherFetching = true;
         final String key = locationKey;
         final String place = prefs.getString(PREF_NAME, DEFAULT_NAME);
-        final String url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
+        final String url = "https://customer-api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
                 + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m"
-                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1";
+                + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1"
+                + "&apikey=" + android.net.Uri.encode(apiKey);
         io.execute(() -> {
             String body = null;
             String error = null;
@@ -747,6 +756,12 @@ edit(p,
                 throw new IllegalArgumentException("ID tim FootballData.io tidak valid.");
             e.putString(PbsFootballProviders.FD_TEAM,id);footballChanged=true;
         }
+        if(j.has("weather_api_key")){
+            String key=j.optString("weather_api_key","").trim();
+            if(!key.isEmpty()&&!key.matches("[A-Za-z0-9_-]{16,256}"))
+                throw new IllegalArgumentException("Open-Meteo Commercial API key tidak valid.");
+            e.putString(HomeWidgets.PREF_WEATHER_KEY,key);
+        }
         if (j.has("football_source")) {''',
 "receive FootballData key and team")
 # Cache identity must include FootballData team ID.
@@ -810,9 +825,9 @@ GRADLE.write_text(s)
 checks = {
     "five widgets and dynamic secondary row": all(x in XML.read_text() for x in ("widgetRowPrimary","widgetRowSecondary","weatherCard","resourceCard")),
     "calendar/prayer/football plus weather/resource visibility": all(x in (J/"HomeWidgets.java").read_text() for x in ("PREF_SHOW_WEATHER","PREF_SHOW_RESOURCE_CENTER","maybeFetchWeather","updateResourceCenter")),
-    "weather cache and Open-Meteo attribution": "Open-Meteo" in XML.read_text() and "PREF_WEATHER_JSON" in (J/"HomeWidgets.java").read_text(),
+    "weather cache and Open-Meteo commercial endpoint": "Open-Meteo" in XML.read_text() and "customer-api.open-meteo.com" in (J/"HomeWidgets.java").read_text() and "PREF_WEATHER_KEY" in (J/"HomeWidgets.java").read_text(),
     "FootballData Bearer auth and documented matches endpoint": "Authorization" in (J/"PbsFootballProviders.java").read_text() and "matches?team_id=" in (J/"PbsFootballProviders.java").read_text(),
-    "Manager receiver syncs widget toggles and FootballData credentials": all(x in (J/"PbsManagerSettings.java").read_text() for x in ("show_calendar","show_weather","show_resource_center","footballdata_key","footballdata_team")),
+    "Manager receiver syncs widget toggles, FootballData and commercial weather credentials": all(x in (J/"PbsManagerSettings.java").read_text() for x in ("show_calendar","show_weather","show_resource_center","footballdata_key","footballdata_team","weather_api_key")),
     "Automatic FootballData fallback": "new String[]{PbsFootballProviders.FOOTBALLDATA,PbsFootballProviders.API,GEMINI,FOTMOB}" in (J/"FootballSource.java").read_text(),
     "Launcher 3.7.6": "versionCode 31" in GRADLE.read_text() and "3.7.6" in GRADLE.read_text(),
 }
