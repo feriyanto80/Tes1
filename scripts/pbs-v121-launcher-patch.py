@@ -722,6 +722,33 @@ edit(p,
                     PbsFootballProviders.API.equals(provider)?PbsFootballProviders.fixtures(c,teamId):
                     GEMINI.equals(provider)?gemini(c,teamId,teamName):fotmob(teamId);''',
 "dispatch FootballData fixtures")
+# Manager settings receiver must persist every Home widget switch and FootballData credential.
+p = J / "PbsManagerSettings.java"
+edit(p,
+'''        if (j.has("show_football")) e.putBoolean(HomeWidgets.PREF_SHOW_FOOTBALL, j.getBoolean("show_football"));
+        if (j.has("show_prayer")) e.putBoolean(HomeWidgets.PREF_SHOW_PRAYER, j.getBoolean("show_prayer"));''',
+'''        if (j.has("show_football")) e.putBoolean(HomeWidgets.PREF_SHOW_FOOTBALL, j.getBoolean("show_football"));
+        if (j.has("show_prayer")) e.putBoolean(HomeWidgets.PREF_SHOW_PRAYER, j.getBoolean("show_prayer"));
+        if (j.has("show_calendar")) e.putBoolean(HomeWidgets.PREF_SHOW_CALENDAR, j.getBoolean("show_calendar"));
+        if (j.has("show_weather")) e.putBoolean(HomeWidgets.PREF_SHOW_WEATHER, j.getBoolean("show_weather"));
+        if (j.has("show_resource_center")) e.putBoolean(HomeWidgets.PREF_SHOW_RESOURCE_CENTER, j.getBoolean("show_resource_center"));''',
+"receive all five Home widget switches")
+edit(p,
+'''        if (j.has("football_source")) {''',
+'''        if(j.has("footballdata_key")){
+            String key=j.optString("footballdata_key","").trim();
+            if(!key.isEmpty()&&!PbsFootballProviders.validFootballdataKey(key))
+                throw new IllegalArgumentException("FootballData.io key tidak valid.");
+            e.putString(PbsFootballProviders.FD_KEY,key);footballChanged=true;
+        }
+        if(j.has("footballdata_team")){
+            String id=j.optString("footballdata_team","");
+            if(!id.isEmpty()&&!id.matches("[0-9]{1,12}"))
+                throw new IllegalArgumentException("ID tim FootballData.io tidak valid.");
+            e.putString(PbsFootballProviders.FD_TEAM,id);footballChanged=true;
+        }
+        if (j.has("football_source")) {''',
+"receive FootballData key and team")
 # Cache identity must include FootballData team ID.
 p = J / "HomeWidgets.java"
 edit(p,
@@ -785,6 +812,7 @@ checks = {
     "calendar/prayer/football plus weather/resource visibility": all(x in (J/"HomeWidgets.java").read_text() for x in ("PREF_SHOW_WEATHER","PREF_SHOW_RESOURCE_CENTER","maybeFetchWeather","updateResourceCenter")),
     "weather cache and Open-Meteo attribution": "Open-Meteo" in XML.read_text() and "PREF_WEATHER_JSON" in (J/"HomeWidgets.java").read_text(),
     "FootballData Bearer auth and documented matches endpoint": "Authorization" in (J/"PbsFootballProviders.java").read_text() and "matches?team_id=" in (J/"PbsFootballProviders.java").read_text(),
+    "Manager receiver syncs widget toggles and FootballData credentials": all(x in (J/"PbsManagerSettings.java").read_text() for x in ("show_calendar","show_weather","show_resource_center","footballdata_key","footballdata_team")),
     "Automatic FootballData fallback": "new String[]{PbsFootballProviders.FOOTBALLDATA,PbsFootballProviders.API,GEMINI,FOTMOB}" in (J/"FootballSource.java").read_text(),
     "Launcher 3.7.6": "versionCode 31" in GRADLE.read_text() and "3.7.6" in GRADLE.read_text(),
 }
