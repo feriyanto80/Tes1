@@ -281,7 +281,7 @@ private fun searchFootballdataTeams(term:String,key:String):List<FotMobTeam>{
 # ---------------------------------------------------------------------------
 # 5. Version and release checks.
 # ---------------------------------------------------------------------------
-p=A/"app/build.gradle.kts"
+p=Path("app/build.gradle.kts")
 s=p.read_text()
 s,n1=re.subn(r"versionCode\s*=\s*50\b","versionCode = 51",s,count=1)
 s,n2=re.subn(r'versionName\s*=\s*"1\.0\.20"','versionName = "1.0.21"',s,count=1)
@@ -294,7 +294,7 @@ checks={
     "Manager sync contains all widget toggles and FootballData fields": all(x in (A/"AppRoot.kt").read_text() for x in ("footballdata_key","footballdata_team","show_calendar","show_weather","show_resource_center")),
     "Manager UI contains all five widget controls": all(x in sheet_path.read_text() for x in ("Tampilkan widget jadwal bola","Tampilkan widget Sholat & Adzan","Tampilkan kalender","Tampilkan cuaca hari ini","Tampilkan Resource Center")),
     "FootballData usage test and team search": all(x in sheet_path.read_text() for x in ("testFootballdataKey","searchFootballdataTeams","account/usage","type=teams")),
-    "Manager version 1.0.21": "versionCode = 51" in (A/"app/build.gradle.kts").read_text() and 'versionName = "1.0.21"' in (A/"app/build.gradle.kts").read_text(),
+    "Manager version 1.0.21": "versionCode = 51" in Path("app/build.gradle.kts").read_text() and 'versionName = "1.0.21"' in (A/"app/build.gradle.kts").read_text(),
 }
 for name,ok in checks.items(): print(("PASS" if ok else "FAIL")+": "+name)
 if not all(checks.values()): raise SystemExit("PBS v1.0.21 Manager patch checks failed")
