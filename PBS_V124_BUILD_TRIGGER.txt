@@ -3,3 +3,5 @@ PBS CleanYourTV v1.0.24 — five-widget row selector (1–5), PBS branding/heade
 Retry after launcher patch write-order correction.
 
 Retry after Manager patch validation anchor cleanup.
+
+Retry after LookEditor shared signature anchor correction.
