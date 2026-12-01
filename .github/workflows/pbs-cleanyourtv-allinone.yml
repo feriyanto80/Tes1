@@ -754,11 +754,6 @@ jobs:
         run: |
           python3 ../scripts/pbs-v125-launcher-patch.py
           git diff --check
-      - name: Apply PBS v1.0.25 persistent widget rows, PBS branding and responsive dock layout
-        working-directory: source
-        run: |
-          python3 ../scripts/pbs-v125-launcher-patch.py
-          git diff --check
       - name: Build original extended TV launcher
         working-directory: source/launcher
         run: |
@@ -937,11 +932,6 @@ jobs:
           python3 ../scripts/pbs-v124-manager-patch.py
           git diff --check
       - name: Apply PBS v1.0.25 Manager cumulative release
-        working-directory: manager
-        run: |
-          python3 ../scripts/pbs-v125-manager-patch.py
-          git diff --check
-      - name: Apply PBS v1.0.25 verified PBS logo sync
         working-directory: manager
         run: |
           python3 ../scripts/pbs-v125-manager-patch.py
