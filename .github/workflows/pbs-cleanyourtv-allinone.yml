@@ -1037,7 +1037,7 @@ jobs:
           p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
           p=manager/'app/build.gradle.kts'
           s=p.read_text()
-          assert 'versionCode = 52' in s and 'versionName = "1.0.22"' in s
+          assert 'versionCode = 53' in s and 'versionName = "1.0.23"' in s
           p.write_text(s)
           # Distinguish this unofficial phone build from the original.
           for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
