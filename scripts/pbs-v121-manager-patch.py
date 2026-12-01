@@ -283,8 +283,8 @@ private fun searchFootballdataTeams(term:String,key:String):List<FotMobTeam>{
 # ---------------------------------------------------------------------------
 p=A/"app/build.gradle.kts"
 s=p.read_text()
-s,n1=re.subn(r"versionCode\\s*=\\s*50\\b","versionCode = 51",s,count=1)
-s,n2=re.subn(r'versionName\\s*=\\s*"1\\.0\\.20"','versionName = "1.0.21"',s,count=1)
+s,n1=re.subn(r"versionCode\s*=\s*50\b","versionCode = 51",s,count=1)
+s,n2=re.subn(r'versionName\s*=\s*"1\.0\.20"','versionName = "1.0.21"',s,count=1)
 if n1!=1 or n2!=1: raise RuntimeError(f"Manager version bump mismatch: code={n1}, name={n2}")
 p.write_text(s)
 
