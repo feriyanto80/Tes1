@@ -2,7 +2,6 @@ from pathlib import Path
 import re
 
 APP = Path("app/src/main/kotlin/tv/cleanyour/app")
-F = Path("feature/launcher/src/main/kotlin/tv/cleanyour/feature/launcher")
 
 def edit(path, old, new, label, count=1):
     s = path.read_text()
@@ -16,47 +15,49 @@ def edit(path, old, new, label, count=1):
 # were not actually committed by Launcher.
 p = APP / "AppRoot.kt"
 edit(p,
-'''    if (!acknowledged) throw IllegalStateException("Launcher belum mengonfirmasi penyimpanan pengaturan.")
+'''        if (!acknowledged) throw IllegalStateException("Launcher belum mengonfirmasi penyimpanan pengaturan.")
+    } finally { hold.close() }
 }''',
-'''    if (!acknowledged) throw IllegalStateException("Launcher belum mengonfirmasi penyimpanan pengaturan.")
+'''        if (!acknowledged) throw IllegalStateException("Launcher belum mengonfirmasi penyimpanan pengaturan.")
 
-    val stateUri = "content://com.gathin.tvhome.theme/pbs-wallpapers/pbs-manager-settings-state.txt"
-    var stateVerified = false
-    for (attempt in 0 until 10) {
-        delay(250)
-        val stateCheck = runCatching {
-            session.exec(ShellLine("content read --uri " + stateUri),
-                ExecSpec(timeoutMs = 8000, idleTimeoutMs = 4000, stdoutCap = 2048, stderrCap = 1024,
-                    retry = RetryClass.IDEMPOTENT_READ))
-        }.getOrNull()
-        if (stateCheck != null && stateCheck.exit == 0) {
-            val stateLines = stateCheck.stdout.replace("\\r", "").trim().lines().map { it.trim() }
-            if (stateLines.firstOrNull() == requestId) {
-                val actual = stateLines.drop(1).mapNotNull { line ->
-                    val split = line.indexOf('=')
-                    if (split <= 0) null else line.substring(0, split) to line.substring(split + 1)
-                }.toMap()
-                val expected = mapOf(
-                    "show_prayer" to settings.showPrayer.toString(),
-                    "show_calendar" to settings.showCalendar.toString(),
-                    "show_football" to settings.showFootball.toString(),
-                    "show_weather" to settings.showWeather.toString(),
-                    "show_resource_center" to settings.showResourceCenter.toString(),
-                )
-                val mismatch = expected.entries
-                    .filter { (key, value) -> actual[key] != value }
-                    .joinToString(", ") { (key, value) -> key + " expected=" + value + " actual=" + (actual[key] ?: "missing") }
-                if (mismatch.isNotEmpty()) {
-                    throw IllegalStateException("Pengaturan widget di TV tidak sama dengan Manager: " + mismatch)
+        val stateUri = "content://com.gathin.tvhome.theme/pbs-wallpapers/pbs-manager-settings-state.txt"
+        var stateVerified = false
+        for (attempt in 0 until 10) {
+            delay(250)
+            val stateCheck = runCatching {
+                session.exec(ShellLine("content read --uri " + stateUri),
+                    ExecSpec(timeoutMs = 8000, idleTimeoutMs = 4000, stdoutCap = 2048, stderrCap = 1024,
+                        retry = RetryClass.IDEMPOTENT_READ))
+            }.getOrNull()
+            if (stateCheck != null && stateCheck.exit == 0) {
+                val stateLines = stateCheck.stdout.replace("\\r", "").trim().lines().map { it.trim() }
+                if (stateLines.firstOrNull() == requestId) {
+                    val actual = stateLines.drop(1).mapNotNull { line ->
+                        val split = line.indexOf('=')
+                        if (split <= 0) null else line.substring(0, split) to line.substring(split + 1)
+                    }.toMap()
+                    val expected = mapOf(
+                        "show_prayer" to settings.showPrayer.toString(),
+                        "show_calendar" to settings.showCalendar.toString(),
+                        "show_football" to settings.showFootball.toString(),
+                        "show_weather" to settings.showWeather.toString(),
+                        "show_resource_center" to settings.showResourceCenter.toString(),
+                    )
+                    val mismatch = expected.entries
+                        .filter { (key, value) -> actual[key] != value }
+                        .joinToString(", ") { (key, value) -> key + " expected=" + value + " actual=" + (actual[key] ?: "missing") }
+                    if (mismatch.isNotEmpty()) {
+                        throw IllegalStateException("Pengaturan widget di TV tidak sama dengan Manager: " + mismatch)
+                    }
+                    stateVerified = true
+                    break
                 }
-                stateVerified = true
-                break
             }
         }
-    }
-    if (!stateVerified) {
-        throw IllegalStateException("Launcher belum mengembalikan status widget. Perbarui Launcher TV ke 3.7.8 melalui Manager, lalu ulangi Sinkronisasi.")
-    }
+        if (!stateVerified) {
+            throw IllegalStateException("Launcher belum mengembalikan status widget. Perbarui Launcher TV ke 3.7.8 melalui Manager, lalu ulangi Sinkronisasi.")
+        }
+    } finally { hold.close() }
 }''',
 "verify TV widget settings after sync")
 
