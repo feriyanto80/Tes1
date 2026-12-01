@@ -372,6 +372,7 @@ if brand_call not in s:
     s = s.replace(anchor, anchor + "\n" + brand_call, 1)
 if s.count(brand_call) != 1:
     raise RuntimeError("PBS branding install must be present exactly once")
+main.write_text(s)
 
 edit(main,
 '''        wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;''',
@@ -391,8 +392,6 @@ edit(main,
             makeIconOnly((TextView) btnSettings);
         }''',
 "show SSID while keeping Settings icon-only")
-main.write_text(s)
-
 # ---------------------------------------------------------------------------
 # 4. Launcher version and static checks.
 # ---------------------------------------------------------------------------
