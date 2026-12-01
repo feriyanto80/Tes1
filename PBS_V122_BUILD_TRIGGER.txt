@@ -12,3 +12,5 @@ Retry 1: mark the existing receiver startActivity(home) call instead of rewritin
 Retry 2: apply the Home-refresh intent extra in PbsManagerSettingsReceiver.java (the BroadcastReceiver), not in PbsManagerSettings.java (the JSON importer).
 
 Retry 3: point the Home-refresh regression check at PbsManagerSettingsReceiver.java, where the ADB BroadcastReceiver starts the Launcher.
+
+Retry 3: Manager v1.0.21 validation was the blocker; v1.0.22 removes that weather-key gate so calendar/resource settings can sync independently. Launcher patch no longer performs a redundant Home recreation; the existing receiver already opens Home after applying the acknowledged settings bundle.
