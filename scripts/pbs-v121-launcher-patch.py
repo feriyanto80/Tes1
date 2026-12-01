@@ -189,8 +189,8 @@ edit(p,
     private final TextView resourceCpu, resourceRam, resourceThermal, resourceProcess;
     private boolean resourceScheduled, weatherFetching;
     private long lastCpuTotal = -1, lastCpuIdle = -1, lastProcessCpuMs = -1, lastProcessWallMs = -1;
-    private static final String PREF_SHOW_WEATHER = "widget_weather";
-    private static final String PREF_SHOW_RESOURCE_CENTER = "widget_resource_center";
+    static final String PREF_SHOW_WEATHER = "widget_weather";
+    static final String PREF_SHOW_RESOURCE_CENTER = "widget_resource_center";
     private static final String PREF_WEATHER_JSON = "pbs_weather_json";
     private static final String PREF_WEATHER_AT = "pbs_weather_at";
     private static final String PREF_WEATHER_LOCATION = "pbs_weather_location";
