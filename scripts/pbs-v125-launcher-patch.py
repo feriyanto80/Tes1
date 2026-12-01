@@ -394,8 +394,8 @@ reflow = r'''        // PBS: the widget row is a sibling overlay, not part of th
         }
 
 '''
-const anchor="        // Keep the glass glued to its tile while the grid scrolls.";
-edit(p,anchor,reflow+anchor,"add live widget-to-dock layout reflow")
+anchor = "        // Keep the glass glued to its tile while the grid scrolls."
+edit(p, anchor, reflow + anchor, "add live widget-to-dock layout reflow")
 
 # ---------------------------------------------------------------------------
 # 4. Version bump and regression assertions.
