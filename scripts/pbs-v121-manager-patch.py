@@ -349,7 +349,7 @@ sheet_path=F/"PbsTvSettingsSheet.kt"
 checks={
     "encrypted Footballdata key vault": (A/"FootballdataKeyVault.kt").is_file(),
     "encrypted commercial weather key vault": (A/"WeatherApiKeyVault.kt").is_file(),
-    "Manager sync contains all widget toggles and FootballData fields": all(x in (A/"AppRoot.kt").read_text() for x in ("footballdata_key","footballdata_team","show_calendar","show_weather","show_resource_center")),
+    "Manager sync contains all widget toggles and API credentials": all(x in (A/"AppRoot.kt").read_text() for x in ("footballdata_key","footballdata_team","weather_api_key","show_calendar","show_weather","show_resource_center")),
     "Manager UI contains all five widget controls": all(x in sheet_path.read_text() for x in ("Tampilkan widget jadwal bola","Tampilkan widget Sholat & Adzan","Tampilkan kalender","Tampilkan cuaca hari ini","Tampilkan Resource Center")),
     "FootballData usage test and team search": all(x in sheet_path.read_text() for x in ("testFootballdataKey","searchFootballdataTeams","account/usage","type=teams")),
     "Commercial weather API key and test": all(x in sheet_path.read_text() for x in ("weatherApiKey","testOpenMeteoKey","customer-api.open-meteo.com","validWeatherApiKey")),
