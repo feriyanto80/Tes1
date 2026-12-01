@@ -6,3 +6,5 @@ PBS CleanYourTV v1.0.22 cumulative release.
 - Ensure Manager-to-TV sync refreshes an already-visible Launcher Home screen by rebuilding after settings are applied.
 - Preserve five widget controls, FootballData.io multi-source engine, API key vaults, and v1.0.18 live wallpaper baseline.
 - Manager version 1.0.22 / code 52; Launcher 3.7.7 / code 32.
+
+Retry 1: mark the existing receiver startActivity(home) call instead of rewriting the Intent construction chain; this matches the actual generated v1.0.12 receiver.
