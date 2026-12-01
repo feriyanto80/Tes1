@@ -277,7 +277,7 @@ edit(p,
 "publish calendar preference")
 # Replace arrangeCards with primary three-card layout plus responsive two-card secondary row.
 s = p.read_text()
-pattern = re.compile(r"    private void arrangeCards\\(\\) \\{.*?\\n    \\}\\n\\n    private String lastStyleKey", re.S)
+pattern = re.compile(r"    private void arrangeCards\(\) \{.*?\n    \}\n\n    private String lastStyleKey", re.S)
 replacement = r'''    private void arrangeCards() {
         android.widget.LinearLayout r = primaryRow;
         String order = orderOf(prefs);
@@ -759,8 +759,8 @@ edit(p,
 "FootballData 10m live and 60m normal cache")
 # The original v1.0.18 video engine remains untouched. Launcher build version 3.7.6.
 s = GRADLE.read_text()
-s,n1 = re.subn(r"versionCode\\s+30\\b","versionCode 31",s,count=1)
-s,n2 = re.subn(r"versionName\\s+'3\\.7\\.5'","versionName '3.7.6'",s,count=1)
+s,n1 = re.subn(r"versionCode\s+30\b","versionCode 31",s,count=1)
+s,n2 = re.subn(r"versionName\s+'3\.7\.5'","versionName '3.7.6'",s,count=1)
 if n1!=1 or n2!=1: raise RuntimeError(f"Launcher version bump mismatch: code={n1}, name={n2}")
 GRADLE.write_text(s)
 
