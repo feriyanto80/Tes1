@@ -17,3 +17,5 @@ Retry 7: correct final Manager version assertion path; actual version bump alrea
 Retry 8: extend protected Manager settings receiver to persist calendar/weather/resource toggles and FootballData.io key/team ID to TV.
 
 Retry 9: expose weather/resource widget preference keys to the protected Manager receiver (package scope).
+
+Retry 10: add encrypted Open-Meteo Commercial key in Manager, test key, sync to TV, and require customer-api endpoint for PBS weather use.
