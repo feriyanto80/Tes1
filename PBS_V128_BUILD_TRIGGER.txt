@@ -3,3 +3,5 @@ Base: pbs-cleanyourtv-allinone-v127.
 Fixes: PBS brand above Wi-Fi/Settings with 12dp clearance; Sola-style adaptive widget rows; grid clearance based on actual rendered widget bounds.
 
 Retry 2: fixed the v1.0.28 launcher patch anchor count. Re-run cumulative build.
+
+Retry 3: fixed Manager patch verification to assert against the updated LookMainPage text.
