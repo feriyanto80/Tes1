@@ -1,9 +1,9 @@
-# PBS v1.0.26 cumulative: persistent dashboard, independent fixed dock and restored PBS branding.
-name: PBS CleanYourTV All-in-One Manager v1.0.26
+# PBS v1.0.27 cumulative: stock CleanYourTV dock/app layout restored; PBS brand moved to upper-right.
+name: PBS CleanYourTV All-in-One Manager v1.0.27
 on:
   push:
-    branches: [pbs-cleanyourtv-allinone-v126]
-    paths: ['PBS_V126_BUILD_TRIGGER.txt']
+    branches: [pbs-cleanyourtv-allinone-v127]
+    paths: ['PBS_V127_BUILD_TRIGGER.txt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -759,6 +759,11 @@ jobs:
         run: |
           python3 ../scripts/pbs-v126-launcher-patch.py
           git diff --check
+      - name: Apply PBS v1.0.27 restore stock CleanYourTV dock and upper-right PBS branding
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v127-launcher-patch.py
+          git diff --check
       - name: Build original extended TV launcher
         working-directory: source/launcher
         run: |
@@ -946,6 +951,11 @@ jobs:
         run: |
           python3 ../scripts/pbs-v126-manager-patch.py
           git diff --check
+      - name: Apply PBS v1.0.27 Manager cumulative release
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v127-manager-patch.py
+          git diff --check
       - name: Locate installed SDK and prepare API 37
         run: |
           set -euo pipefail
@@ -1067,7 +1077,7 @@ jobs:
           p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
           p=manager/'app/build.gradle.kts'
           s=p.read_text()
-          assert 'versionCode = 56' in s and 'versionName = "1.0.26"' in s
+          assert 'versionCode = 57' in s and 'versionName = "1.0.27"' in s
           p.write_text(s)
           # Distinguish this unofficial phone build from the original.
           for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
@@ -1094,12 +1104,12 @@ jobs:
           APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
           test -s "$APK"
           "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.26.apk /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.26.apk
+          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.27.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.27.apk
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
-          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.26.apk')
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.27.apk')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               assert 'tv/cleanyour/core/planner/home-helper' in z.namelist(), 'Home Helper marker absent'
@@ -1121,6 +1131,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.26
+          name: PBS-CleanYourTV-Manager-Full-v1.0.27
           path: output/*.apk
           if-no-files-found: error
