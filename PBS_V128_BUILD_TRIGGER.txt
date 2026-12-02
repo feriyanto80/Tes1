@@ -1,0 +1,3 @@
+PBS CleanYourTV v1.0.28 cumulative build trigger.
+Base: pbs-cleanyourtv-allinone-v127.
+Fixes: PBS brand above Wi-Fi/Settings with 12dp clearance; Sola-style adaptive widget rows; grid clearance based on actual rendered widget bounds.
