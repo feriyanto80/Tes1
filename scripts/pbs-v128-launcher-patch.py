@@ -478,7 +478,7 @@ fixed_new = '''                if (widgets != null) {
                         want = Math.max(want, Math.max(0, requiredTop));
                     }
                 }'''
-replace_once(p, fixed_old, fixed_new, "use actual widget bottom in fixed-dock reflow")
+replace_once(p, fixed_old, fixed_new, "use actual widget bottom in fixed-dock reflow", count=2)
 main = p.read_text()
 
 # ---------------------------------------------------------------------------
