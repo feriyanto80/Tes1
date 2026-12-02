@@ -15,7 +15,8 @@ old = "Dashboard tetap terlihat saat daftar aplikasi digulir. Dock dan susunan a
 new = "Dashboard tetap terlihat saat daftar aplikasi digulir. Kartu widget mengikuti tampilan CleanYourTV Sola; dock dan susunan aplikasi tetap asli."
 if text.count(old) != 1:
     raise RuntimeError(f"Manager widget/dock guidance anchor mismatch: {text.count(old)}")
-look.write_text(text.replace(old, new, 1))
+text = text.replace(old, new, 1)
+look.write_text(text)
 
 settings = Path("app/src/main/kotlin/tv/cleanyour/app/PbsTvSettingsVault.kt").read_text()
 root = Path("app/src/main/kotlin/tv/cleanyour/app/AppRoot.kt").read_text()
