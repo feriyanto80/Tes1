@@ -1,0 +1,4 @@
+PBS CleanYourTV v1.0.30 cumulative build trigger
+Reference: user-provided TV screenshot dated 2026-12-02.
+Header target: PT. PANCA BASWARA SAKTI text on the left, PBS logo on the right, both as one right-aligned branding group. Input, Wi-Fi/network name and Settings remain in one horizontal row directly below with 12dp gap.
+Base: successful v1.0.29 build. Preserve Sola widget layout, Manager features, permanent PBS signing and single-APK artifact.
