@@ -1,0 +1,3 @@
+PBS CleanYourTV v1.0.31 cumulative build
+Base: v1.0.30.
+Native scrollable dock/grid; widgets hide when scrolled away and restore at top; original dock reorder and signing retained.
