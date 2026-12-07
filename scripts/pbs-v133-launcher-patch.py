@@ -906,8 +906,8 @@ edit(p,
 
 # 8) Launcher package version and regression gates.
 s = GRADLE.read_text()
-s, n1 = re.subn(r"versionCode\s+42\b, "versionCode 43", s, count=1)
-s, n2 = re.subn(r"versionName\s+'3\.8\.7', "versionName '3.8.8'", s, count=1)
+s, n1 = re.subn(r"versionCode\s+42\b", "versionCode 43", s, count=1)
+s, n2 = re.subn(r"versionName\s+'3\.8\.7'", "versionName '3.8.8'", s, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError(f"Launcher v1.0.33 version bump mismatch: code={n1}, name={n2}")
 GRADLE.write_text(s)
