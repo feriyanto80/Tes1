@@ -177,27 +177,18 @@ p.write_text(s)
 # The original three-skin implementation remains in the source for compatibility,
 # but only Simple and the new Detail card are exposed to the user.
 edit(p,
-'''        int ps = prayerSkinOf(activity, prefs);
-        int bs = ballSkinOf(prefs);
-        if (ps != prayerSkin) {
-            prayerSkin = ps;
-            if (ps == 1 && skinPrayerBig == null) skinPrayerBig = inflateInto(pc, R.layout.skin_prayer_big);
-            if (ps == 2 && skinPrayerBar == null) skinPrayerBar = inflateInto(pc, R.layout.skin_prayer_bar);
-            for (View v : classicPrayer) v.setVisibility(ps == 0 ? View.VISIBLE : View.GONE);
-            if (skinPrayerBig != null) skinPrayerBig.setVisibility(ps == 1 ? View.VISIBLE : View.GONE);
-            if (skinPrayerBar != null) skinPrayerBar.setVisibility(ps == 2 ? View.VISIBLE : View.GONE);
-        }''',
-'''        int ps = prayerSkinOf(activity, prefs);
-        int bs = ballSkinOf(prefs);
-        if (ps != prayerSkin) {
-            prayerSkin = ps;
-            if (ps == 1 && skinPrayerDetail == null) skinPrayerDetail = inflateInto(pc, R.layout.skin_prayer_detail);
-            for (View v : classicPrayer) v.setVisibility(ps == 0 ? View.VISIBLE : View.GONE);
-            if (skinPrayerBig != null) skinPrayerBig.setVisibility(View.GONE);
-            if (skinPrayerBar != null) skinPrayerBar.setVisibility(View.GONE);
-            if (skinPrayerDetail != null) skinPrayerDetail.setVisibility(ps == 1 ? View.VISIBLE : View.GONE);
-        }''',
-"inflate Simple/Detail prayer skins")
+'''            if (ps == 1 && skinPrayerBig == null) skinPrayerBig = inflateInto(pc, R.layout.skin_prayer_big);''',
+'''            if (ps == 1 && skinPrayerDetail == null) skinPrayerDetail = inflateInto(pc, R.layout.skin_prayer_detail);''',
+"inflate Detail prayer card")
+edit(p,
+'''            if (skinPrayerBig != null) skinPrayerBig.setVisibility(ps == 1 ? View.VISIBLE : View.GONE);''',
+'''            if (skinPrayerBig != null) skinPrayerBig.setVisibility(View.GONE);
+            if (skinPrayerDetail != null) skinPrayerDetail.setVisibility(ps == 1 ? View.VISIBLE : View.GONE);''',
+"show Detail prayer card")
+edit(p,
+'''            if (skinPrayerBar != null) skinPrayerBar.setVisibility(ps == 2 ? View.VISIBLE : View.GONE);''',
+'''            if (skinPrayerBar != null) skinPrayerBar.setVisibility(View.GONE);''',
+"hide legacy prayer bar skin")
 edit(p,
 '''        int prayerDp = ps == 1 ? BIG_DP : ps == 2 ? BAR_DP : ROW_DP;''',
 '''        int prayerDp = ps == 1 ? DETAIL_DP : ROW_DP;''',
