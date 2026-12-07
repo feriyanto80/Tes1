@@ -34,10 +34,8 @@ edit(p,
 # 2) Manager UI exposes exactly two modes in the existing PBS TV settings sheet.
 p = F / "PbsTvSettingsSheet.kt"
 edit(p,
-'''                        Switch(draft.showPrayer, { draft = draft.copy(showPrayer = it) })
-                    }''',
-'''                        Switch(draft.showPrayer, { draft = draft.copy(showPrayer = it) })
-                    }
+'''                    Text("JADWAL SHOLAT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)''',
+'''                    Text("JADWAL SHOLAT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     Text("Tampilan widget adzan", style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(draft.prayerDisplayMode == "simple", {
@@ -49,7 +47,7 @@ edit(p,
                     }
                     Text("Detail menampilkan lima jadwal sholat serta countdown Ramadan, Idul Fitri, dan Idul Adha.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)''',
-"add Simple and Detail choices to Manager prayer settings")
+"add Simple and Detail choices below the stable prayer section heading")
 
 # 3) Manager sync sends the setting and validates it against actual TV read-back.
 p = A / "AppRoot.kt"
