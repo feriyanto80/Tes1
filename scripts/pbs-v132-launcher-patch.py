@@ -33,6 +33,7 @@ edit(p,
 '''        this.prefs = activity.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
         this.density = res.getDisplayMetrics().density;''',
 '''        this.prefs = activity.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+        WidgetStyle.migrateDefault(activity);
         this.density = res.getDisplayMetrics().density;''',
 "migrate widget cards to PBS Cinematic style")
 
@@ -130,6 +131,47 @@ edit(p,
 
 # All runtime reads now prefer the shared config key set by either surface.
 s = p.read_text().replace("prayerSkinOf(prefs)", "prayerSkinOf(activity, prefs)")
+p.write_text(s)
+
+# PBS Cinematic card skin: dark translucent glass with a subtle teal prayer-card rim.
+p = J / "WidgetStyle.java"
+s = p.read_text()
+s = s.replace("import android.graphics.Bitmap;\n", "import android.content.Context;\nimport android.content.SharedPreferences;\nimport android.graphics.Bitmap;\n", 1)
+edit(p,
+'''    static final String BLUR = "blur", DARK = "dark", LIGHT = "light", AUTO = "auto";
+    static final String[] STYLES = {BLUR, DARK, LIGHT, AUTO};
+    static final String[] STYLE_NAMES = {"Kaca buram", "Gelap", "Terang", "Otomatis"};''',
+'''    static final String CINEMATIC = "pbs_cinematic";
+    static final String BLUR = "blur", DARK = "dark", LIGHT = "light", AUTO = "auto";
+    static final String[] STYLES = {CINEMATIC, BLUR, DARK, LIGHT, AUTO};
+    static final String[] STYLE_NAMES = {"PBS Cinematic", "Kaca buram", "Gelap", "Terang", "Otomatis"};''',
+"add PBS Cinematic style")
+edit(p,
+'''    static int index(String style) {''',
+'''    static void migrateDefault(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+        if (prefs.getBoolean("pbs_cinematic_style_migrated", false)) return;
+        String old = prefs.getString(PREF_STYLE, BLUR);
+        if (old == null || BLUR.equals(old)) prefs.edit().putString(PREF_STYLE, CINEMATIC).apply();
+        prefs.edit().putBoolean("pbs_cinematic_style_migrated", true).apply();
+    }
+
+    static int index(String style) {''',
+"migrate existing blur cards to PBS Cinematic")
+edit(p,
+'''        if (AUTO.equals(s)) s = brightness(backdrop, where) > 0.5f ? DARK : LIGHT;
+        if (BLUR.equals(s) && backdrop != null) return new Frosted(backdrop, where, 20 * d, VEIL[shade] << 24, d);''',
+'''        if (CINEMATIC.equals(s)) {
+            GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xE9101B27, 0xD90A1722});
+            glass.setCornerRadius(20 * d);
+            int rim = card.getId() == R.id.prayerCard ? 0xAA36D4C8 : 0x668FA7B5;
+            glass.setStroke(Math.max(1, Math.round(d)), rim);
+            return glass;
+        }
+        if (AUTO.equals(s)) s = brightness(backdrop, where) > 0.5f ? DARK : LIGHT;
+        if (BLUR.equals(s) && backdrop != null) return new Frosted(backdrop, where, 20 * d, VEIL[shade] << 24, d);''',
+"render Cinematic dark glass cards")
 p.write_text(s)
 
 # The original three-skin implementation remains in the source for compatibility,
@@ -486,6 +528,7 @@ detail_path.write_text(xml)
 # same config key that the Manager receiver updates.
 p = J / "LauncherSettingsActivity.java"
 s = s.replace("HomeWidgets.prayerSkinOf(choices)", "HomeWidgets.prayerSkinOf(this, choices)")
+s = s.replace("WidgetStyle.PREF_STYLE, WidgetStyle.BLUR", "WidgetStyle.PREF_STYLE, WidgetStyle.CINEMATIC")
 edit(p,
 '''        prayerSkin.setOnClickListener(v -> {
             choices.edit().putInt(HomeWidgets.PREF_PRAYER_SKIN,
@@ -550,6 +593,7 @@ checks = {
     "Manager and Launcher share pbs_prayer_display config": "pbs_prayer_display" in home and "prayer_display_mode" in manager,
     "Manager read-back reports the selected mode": "prayer_display_mode=" in manager,
     "Detail card gets extra width and height": "DETAIL_DP" in home and "1.65f" in home,
+    "PBS Cinematic glass cards are available": "PBS Cinematic" in (J / "WidgetStyle.java").read_text() and "0xE9101B27" in (J / "WidgetStyle.java").read_text(),
     "PBS logo header source is untouched": "PT. PANCA BASWARA SAKTI" in brand and "pbs-brand-header-row" in brand,
     "Launcher v3.8.7": "versionCode 42" in G.read_text() and "3.8.7" in G.read_text(),
 }
