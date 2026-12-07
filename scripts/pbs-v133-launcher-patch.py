@@ -470,7 +470,7 @@ anchor = '''    private static String weatherLabel(int code) {
         switch (code) {
             case 0: return "Cerah";
             case 1: return "Cerah sebagian";
-            case 2: return "Berawan sebagian";
+            case 2: return "Cerah berawan";
             case 3: return "Mendung";
             case 45: case 48: return "Kabut";
             case 51: case 53: case 55: return "Gerimis";
