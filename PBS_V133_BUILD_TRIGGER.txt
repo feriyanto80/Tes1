@@ -1,0 +1,5 @@
+PBS CleanYourTV v1.0.33 — Smart Header, Netflix Top 10 Indonesia & Dual Calendar
+Cumulative source update from pbs-cleanyourtv-allinone-v132.
+Launcher: versionCode 43 / versionName 3.8.8.
+Manager: versionCode 63 / versionName 1.0.33.
+Keep original package IDs, pinned upstream commits, permanent signing keys, APK signature verification and all prior PBS features.
