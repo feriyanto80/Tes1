@@ -188,12 +188,14 @@ edit(p,
 
 edit(p,
 '''        this.density = res.getDisplayMetrics().density;
-        primaryRow = row.findViewById(R.id.widgetRowPrimary);''',
+        primaryRow = row.findViewById(R.id.widgetRowPrimary);
+        secondaryRow = row.findViewById(R.id.widgetRowSecondary);''',
 '''        this.density = res.getDisplayMetrics().density;
         headerWeather = activity.findViewById(R.id.pbsHeaderWeather);
         if (headerWeather != null)
             headerWeather.setText(prefs.getString(PREF_NAME, DEFAULT_NAME) + "  •  Cuaca memuat...");
-        primaryRow = row.findViewById(R.id.widgetRowPrimary);''',
+        primaryRow = row.findViewById(R.id.widgetRowPrimary);
+        secondaryRow = row.findViewById(R.id.widgetRowSecondary);''',
 "bind header weather summary")
 
 edit(p,
@@ -208,7 +210,7 @@ edit(p,
 '''        resourceCard = row.findViewById(R.id.resourceCard);
         weatherPlace = row.findViewById(R.id.weatherPlace);''',
 '''        resourceCard = row.findViewById(R.id.resourceCard);
-        netflixCard = android.view.LayoutInflater.from(activity).inflate(R.layout.widget_netflix_top10, row, false);
+        netflixCard = android.view.LayoutInflater.from(activity).inflate(R.layout.widget_netflix_top10, (android.view.ViewGroup) row, false);
         netflixContent = netflixCard.findViewById(R.id.netflixContent);
         netflixPoster = netflixCard.findViewById(R.id.netflixPoster);
         netflixRank = netflixCard.findViewById(R.id.netflixRank);
@@ -419,14 +421,6 @@ edit(p,
 
 # Weather summary is always updated from the same Open-Meteo response as the
 # existing Weather card. It uses the saved prayer location as its city label.
-edit(p,
-'''            weatherCondition.setText("Koordinat lokasi belum valid");
-            return;''',
-'''            weatherCondition.setText("Koordinat lokasi belum valid");
-            updateHeaderWeather(prefs.getString(PREF_NAME, DEFAULT_NAME), "--°", "Lokasi belum valid", -1);
-            return;''',
-"show location fallback in clock header")
-
 edit(p,
 '''            weatherUpdated.setText("Weather data by Open-Meteo.com");
             return;''',
@@ -806,13 +800,16 @@ edit(p, anchor, anchor + "\n\n" + netflix_methods, "add Netflix feed and header 
 
 # Stop Netflix rotation with the existing worker lifecycle.
 edit(p,
-'''        io.shutdownNow();
+'''    void shutdown() {
+        io.shutdownNow();
         main.removeCallbacksAndMessages(null);
-        resourceScheduled = false;''',
-'''        io.shutdownNow();
+    }''',
+'''    void shutdown() {
+        io.shutdownNow();
         main.removeCallbacksAndMessages(null);
         resourceScheduled = false;
-        netflixRotationStarted = false;''',
+        netflixRotationStarted = false;
+    }''',
 "stop Netflix rotation on Home shutdown")
 
 # 4) Allow official Netflix poster hosts through the existing bounded artwork cache.
