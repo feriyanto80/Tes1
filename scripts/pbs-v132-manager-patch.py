@@ -35,12 +35,12 @@ edit(p,
 p = F / "PbsTvSettingsSheet.kt"
 edit(p,
 '''                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Tampilkan kartu sholat", Modifier.weight(1f))
+                        Text("Tampilkan widget Sholat & Adzan", Modifier.weight(1f))
                         Switch(draft.showPrayer, { draft = draft.copy(showPrayer = it) })
                     }
                     OutlinedTextField(draft.prayerName,''',
 '''                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Tampilkan kartu sholat", Modifier.weight(1f))
+                        Text("Tampilkan widget Sholat & Adzan", Modifier.weight(1f))
                         Switch(draft.showPrayer, { draft = draft.copy(showPrayer = it) })
                     }
                     Text("Tampilan widget adzan", style = MaterialTheme.typography.bodySmall)
