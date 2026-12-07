@@ -83,8 +83,8 @@ p.write_text(p.read_text())
 # 4) Manager release version.
 p = Path("app/build.gradle.kts")
 s = p.read_text()
-s, n1 = re.subn(r"versionCode\\s*=\\s*61\\b", "versionCode = 62", s, count=1)
-s, n2 = re.subn(r'versionName\\s*=\\s*"1\\.0\\.31"', 'versionName = "1.0.32"', s, count=1)
+s, n1 = re.subn(r"versionCode\s*=\s*61\b", "versionCode = 62", s, count=1)
+s, n2 = re.subn(r'versionName\s*=\s*"1\.0\.31"', 'versionName = "1.0.32"', s, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError(f"Manager v1.0.32 version bump mismatch: code={n1}, name={n2}")
 p.write_text(s)
