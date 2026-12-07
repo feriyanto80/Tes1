@@ -17,6 +17,7 @@ def edit(path, old, new, label, count=1):
 p = J / "HomeWidgets.java"
 s = p.read_text()
 s = s.replace("import java.io.ByteArrayOutputStream;\n", "import java.io.ByteArrayOutputStream;\nimport java.io.File;\nimport java.io.FileInputStream;\nimport java.io.FileOutputStream;\n", 1)
+p.write_text(s)
 edit(p,
 '''    static final String[] PRAYER_SKINS = {"Daftar waktu", "Jam besar", "Ringkas"};
     static final String[] BALL_SKINS = {"Ringkas", "Lengkap"};
@@ -137,6 +138,7 @@ p.write_text(s)
 p = J / "WidgetStyle.java"
 s = p.read_text()
 s = s.replace("import android.graphics.Bitmap;\n", "import android.content.Context;\nimport android.content.SharedPreferences;\nimport android.graphics.Bitmap;\n", 1)
+p.write_text(s)
 edit(p,
 '''    static final String BLUR = "blur", DARK = "dark", LIGHT = "light", AUTO = "auto";
     static final String[] STYLES = {BLUR, DARK, LIGHT, AUTO};
@@ -172,7 +174,6 @@ edit(p,
         if (AUTO.equals(s)) s = brightness(backdrop, where) > 0.5f ? DARK : LIGHT;
         if (BLUR.equals(s) && backdrop != null) return new Frosted(backdrop, where, 20 * d, VEIL[shade] << 24, d);''',
 "render Cinematic dark glass cards")
-p.write_text(s)
 
 # The original three-skin implementation remains in the source for compatibility,
 # but only Simple and the new Detail card are exposed to the user.
@@ -524,8 +525,10 @@ detail_path.write_text(xml)
 # 2) Launcher settings exposes exactly two prayer display choices and writes the
 # same config key that the Manager receiver updates.
 p = J / "LauncherSettingsActivity.java"
+s = p.read_text()
 s = s.replace("HomeWidgets.prayerSkinOf(choices)", "HomeWidgets.prayerSkinOf(this, choices)")
 s = s.replace("WidgetStyle.PREF_STYLE, WidgetStyle.BLUR", "WidgetStyle.PREF_STYLE, WidgetStyle.CINEMATIC")
+p.write_text(s)
 edit(p,
 '''        prayerSkin.setOnClickListener(v -> {
             choices.edit().putInt(HomeWidgets.PREF_PRAYER_SKIN,
@@ -538,7 +541,6 @@ edit(p,
             skinLabels.run();
         });''',
 "Launcher settings saves Simple/Detail to shared config")
-p.write_text(s)
 
 # 4) Manager receiver validates, persists and reads back the same mode. The
 # read-back is what Manager verifies after sending the settings bundle.
@@ -569,7 +571,6 @@ edit(p,
                 + "\\nprayer_display_mode=" + (HomeWidgets.prayerSkinOf(context, p) == 1 ? "detail" : "simple")
                 + "\\nshow_calendar="''',
 "include prayer display mode in TV read-back")
-p.write_text(s)
 
 # 5) Version bump and source-level regression gates.
 s = G.read_text()
