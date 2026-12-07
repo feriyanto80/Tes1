@@ -314,6 +314,7 @@ detail_method = r'''    private static final class PbsFestivalDate {
     }
 
 '''
+s = p.read_text()
 anchor = '''    private void fillPrayerSkin(ZonedDateTime now, int[] times, int next, int nextMinute, String nextName,
 '''
 if s.count(anchor) != 1:
