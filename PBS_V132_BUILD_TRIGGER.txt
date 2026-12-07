@@ -19,3 +19,5 @@ Manager hotfix: align prayer display control insertion with v1.0.21 renamed togg
 Hotfix 4: insert Manager Simple/Detail controls at the stable prayer-name field anchor; preserve the existing Sholat & Adzan toggle and location controls.
 
 Hotfix 5: insert the Manager mode selector immediately after the existing Sholat & Adzan visibility switch; no dependency on prayer-name field formatting.
+
+Manager hotfix: insert Simple/Detail options after stable JADWAL SHOLAT heading.
