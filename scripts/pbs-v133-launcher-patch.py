@@ -187,15 +187,11 @@ edit(p,
 "add Netflix and calendar preferences")
 
 edit(p,
-'''        this.density = res.getDisplayMetrics().density;
-        primaryRow = row.findViewById(R.id.widgetRowPrimary);
-        secondaryRow = row.findViewById(R.id.widgetRowSecondary);''',
+'''        this.density = res.getDisplayMetrics().density;''',
 '''        this.density = res.getDisplayMetrics().density;
         headerWeather = activity.findViewById(R.id.pbsHeaderWeather);
         if (headerWeather != null)
-            headerWeather.setText(prefs.getString(PREF_NAME, DEFAULT_NAME) + "  •  Cuaca memuat...");
-        primaryRow = row.findViewById(R.id.widgetRowPrimary);
-        secondaryRow = row.findViewById(R.id.widgetRowSecondary);''',
+            headerWeather.setText(prefs.getString(PREF_NAME, DEFAULT_NAME) + "  •  Cuaca memuat...");''',
 "bind header weather summary")
 
 edit(p,
