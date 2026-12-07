@@ -1,5 +1,4 @@
-PBS CleanYourTV v1.0.32 cumulative build trigger.
+PBS CleanYourTV v1.0.32 cumulative build trigger — retry 2.
 Base: v1.0.31.
-Features: PBS Cinematic glass cards; prayer widget Simple and Detail + Hari Raya modes in Launcher and Manager; locked PBS logo/company header; five-widget order retained; YUD-style dock retained; permanent signing retained.
-
-Retry trigger: force a fresh v1.0.32 push event after workflow registration.
+Features: Simple keeps the existing prayer widget appearance; Detail adds five prayer times and countdowns to Ramadan, Idul Fitri and Idul Adha using KHGT 1448–1449 dates with Umm al-Qura fallback. Launcher and Manager both expose the same Simple/Detail setting and verify Manager-to-TV read-back.
+PBS logo and PT. PANCA BASWARA SAKTI header source/layout are not changed. Existing wallpaper, widget background style, app row, dock and permanent signing are retained.
