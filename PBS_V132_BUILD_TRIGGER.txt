@@ -11,3 +11,5 @@ Retry 2: replace brittle applySkins block anchor with three exact per-line repla
 Hotfix 1: reset HomeWidgets.java patch target after applying WidgetStyle.java edits.
 
 Hotfix 2: reload HomeWidgets.java into the patch buffer before inserting Detail renderer.
+
+Hotfix 3: use the existing adaptive cardHeightDp/rowHeights engine; remove obsolete fixed-height anchor.
