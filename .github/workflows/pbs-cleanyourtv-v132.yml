@@ -1,0 +1,1185 @@
+# PBS v1.0.32 cumulative: Simple/Detail prayer widget and Islamic holiday countdowns.
+name: PBS CleanYourTV v1.0.32 — Default-branch CI registration
+on:
+  push:
+    branches: [pbs-cleanyourtv-allinone-v132]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ vars.PBS_V105_SIGNING_READY == 'true' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - baseline: '3de030ded68a046cd45a79aab9e53fb031ce639b'
+            variant: upstream-3.6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch pinned upstream and donor
+        run: |
+          git init source
+          cd source
+          git remote add upstream https://github.com/Gathin23/cleanyourtv.git
+          git remote add donor https://github.com/solahudin24/cleanyourtv-sola.git
+          git fetch --no-tags --depth=1 upstream ${{ matrix.baseline }} d4ac32c344987ae4e8faf1ee32d8b9572fb57fe3
+          git fetch --no-tags --depth=1 donor e1170ce1fd4379c3270a6b63b04ee47d043a969f
+          git checkout --detach ${{ matrix.baseline }}
+      - name: Apply extension-only changes
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=d4ac32c344987ae4e8faf1ee32d8b9572fb57fe3
+          DONOR=e1170ce1fd4379c3270a6b63b04ee47d043a969f
+          P=launcher/app/src/main
+          J=$P/java/com/gathin/tvhome
+          git diff --binary "$BASE" "$DONOR" -- "$J/Adzan.java" "$J/AdzanPicker.java" "$J/AdzanReceiver.java" "$J/Badges.java" "$J/FootballSource.java" "$J/GeminiSetup.java" "$J/HomeWidgets.java" "$J/LauncherSettingsActivity.java" "$J/MonthView.java" "$J/PrayerLocationPicker.java" "$J/PrayerTimes.java" "$J/TeamPicker.java" "$J/ThemeFiles.java" "$J/WidgetStyle.java" "$J/Config.java" "$P/AndroidManifest.xml" "$P/res" ':!launcher/app/src/main/res/layout/activity_theme_picker.xml' > /tmp/extensions.patch
+          git apply --3way --whitespace=fix /tmp/extensions.patch
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('launcher/app/src/main')
+          j=p/'java/com/gathin/tvhome/LauncherSettingsActivity.java'
+          s=j.read_text()
+          s='\n'.join(line for line in s.split('\n') if not any(token in line for token in ['private TextView themeChoice;', 'themeChoice = findViewById', 'themeChoice.setOnClickListener', 'ThemePickerActivity.PREF_APPLIED', 'themeChoice.setText']))
+          j.write_text(s)
+          x=p/'res/layout/activity_launcher_settings.xml'
+          s=x.read_text()
+          s=re.sub(r'<TextView\s+android:id="@\+id/themeChoice"[^>]*?/>', '', s)
+          x.write_text(s)
+          x=p/'AndroidManifest.xml'
+          s=x.read_text()
+          s=re.sub(r'<activity\s+android:name="\.ThemePickerActivity"[^>]*?/>', '', s)
+          x.write_text(s)
+          x=p/'res/values/config.xml'
+          s=x.read_text()
+          # Keep upstream column default rather than importing the donor theme layout default.
+          import subprocess
+          old=subprocess.check_output(['git','show','HEAD:launcher/app/src/main/res/values/config.xml'],text=True)
+          m=re.search(r'<integer name="columns">.*?</integer>',old)
+          if m:
+              s=re.sub(r'<integer name="columns">.*?</integer>',m.group(0),s)
+          x.write_text(s)
+          # Port the eight insert-only lifecycle hooks without overwriting upstream MainActivity.
+          main=p/'java/com/gathin/tvhome/MainActivity.java'
+          src=main.read_text()
+          donor=subprocess.check_output(['git','show','e1170ce1fd4379c3270a6b63b04ee47d043a969f:launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java'],text=True)
+          base=subprocess.check_output(['git','show','d4ac32c344987ae4e8faf1ee32d8b9572fb57fe3:launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java'],text=True)
+          import difflib
+          a,b=base.splitlines(keepends=True),donor.splitlines(keepends=True)
+          changes=[(i,j,k,l) for tag,i,j,k,l in difflib.SequenceMatcher(None,a,b,autojunk=False).get_opcodes() if tag!='equal']
+          assert len(changes)==8 and all(i==j for i,j,k,l in changes), changes
+          for i,j,k,l in changes:
+              added=''.join(b[k:l])
+              if 'onGridScrolled' in added:
+                  anchor='                if (!glassShown) return;\n                glassTargetY -= dy;'
+                  assert src.count(anchor)==1, anchor
+                  src=src.replace(anchor,added+anchor,1)
+                  continue
+              for n in (5,4,3,2,1):
+                  anchor=''.join(a[max(0,i-n):i])
+                  if anchor and src.count(anchor)==1:
+                      src=src.replace(anchor,anchor+added,1)
+                      break
+              else:
+                  raise RuntimeError('Unresolved hook: '+added)
+          main.write_text(src)
+          # Remove only trailing whitespace in changed source files, including donor additions.
+          for f in subprocess.check_output(['git','diff','--name-only','HEAD'],text=True).splitlines():
+              f=Path(f)
+              if f.suffix in ('.xml','.java') and f.is_file():
+                  f.write_text('\n'.join(line.rstrip() for line in f.read_text().splitlines())+'\n')
+          PY
+          git diff --check HEAD
+      - name: Add location and permission recovery
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('launcher/app/src/main')
+          j=p/'java/com/gathin/tvhome'
+          x=p/'AndroidManifest.xml'
+          s=x.read_text()
+          if 'android.permission.ACCESS_COARSE_LOCATION' not in s:
+              s=s.replace('<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"', '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"')
+          x.write_text(s)
+          x=j/'PrayerLocationPicker.java'
+          s=x.read_text().replace('private static void save(Context context', 'static void save(Context context')
+          s=s.replace('prefs.edit()\n                .putString(HomeWidgets.PREF_NAME, name)', 'prefs.edit()\n                .putBoolean("pbs_prayer_auto", false)\n                .putString(HomeWidgets.PREF_NAME, name)')
+          s=s.replace('.setMessage("Masukkan kode pos, lalu pilih desa atau kelurahan.")','.setMessage("Gunakan lokasi perangkat atau masukkan kode pos. Jika lokasi otomatis tidak tersedia, gunakan koordinat manual.")')
+          a=s.index('                .setNeutralButton("Pakai Kota Bandung"')
+          b=s.index('                .setNegativeButton',a)
+          s=s[:a]+'''                .setNeutralButton("Lokasi otomatis", (d,w) -> PbsPrayerLocation.request(activity,onChanged,true))
+          '''+s[b:]
+          s=s.replace('.setNegativeButton(android.R.string.cancel, null)\n                .show();\n        input.requestFocus();','.setNegativeButton("Koordinat manual", (d,w) -> PbsPrayerLocation.manual(activity,onChanged))\n                .show();\n        input.requestFocus();',1)
+          s=s.replace('error = "Gagal mengambil data. Cek koneksi internet.";','android.util.Log.w("PBSPrayerLocation", "Postal lookup failed", e);\n                error = "Layanan kode pos gagal (" + e.getClass().getSimpleName() + "). Gunakan lokasi otomatis atau koordinat manual.";')
+          x.write_text(s)
+          (j/'PbsPrayerLocation.java').write_text(r'''package com.gathin.tvhome;
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.location.Location;
+          import android.location.LocationListener;
+          import android.location.LocationManager;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.widget.EditText;
+          import android.widget.LinearLayout;
+          import android.widget.Toast;
+          import java.util.Locale;
+
+          final class PbsPrayerLocation {
+              private static final String AUTO="pbs_prayer_auto", SAVED="pbs_prayer_fix_at";
+              private static long lastAttempt;
+              private static boolean busy;
+              private static Runnable pending;
+              static SharedPreferences prefs(Context c) {
+                  return c.getSharedPreferences(Config.SETTINGS_NAME,0);
+              }
+              static boolean allowed(Context c) {
+                  return c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED ||
+                      c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;
+              }
+              static void request(Activity a,Runnable changed,boolean explicit) {
+                  SharedPreferences p=prefs(a);
+                  if(explicit) {p.edit().putBoolean(AUTO,true).apply();lastAttempt=0;}
+                  if(!p.getBoolean(AUTO,!p.contains(HomeWidgets.PREF_LAT)))return;
+                  if(!allowed(a)){
+                      if(explicit) {
+                          pending=changed;
+                          a.requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION},731);
+                      }
+                      return;
+                  }
+                  if(busy)return;
+                  long now=System.currentTimeMillis();
+                  if(!explicit && (now-lastAttempt<300000L || now-p.getLong(SAVED,0)<86400000L))return;
+                  lastAttempt=now;
+                  LocationManager lm=a.getSystemService(LocationManager.class);
+                  if(lm==null){if(explicit)failure(a,changed);return;}
+                  final Handler h=new Handler(Looper.getMainLooper());
+                  busy=true;
+                  final boolean[] done={false};
+                  final Location[] best={null};
+                  final LocationListener[] listener={null};
+                  Runnable finish=()->{
+                      if(done[0])return;
+                      done[0]=true;busy=false;
+                      try{lm.removeUpdates(listener[0]);}catch(Exception ignored){}
+                      if(a.isFinishing()||a.isDestroyed())return;
+                      Location l=best[0];
+                      if(l==null){if(explicit)failure(a,changed);return;}
+                      if(!prefs(a).getBoolean(AUTO,true))return;
+                      String label=String.format(Locale.US,"Lokasi otomatis %.4f, %.4f",l.getLatitude(),l.getLongitude());
+                      PrayerLocationPicker.save(a,label,l.getLatitude(),l.getLongitude(),l.hasAltitude()?l.getAltitude():0);
+                      prefs(a).edit().putBoolean(AUTO,true).putLong(SAVED,System.currentTimeMillis()).apply();
+                      changed.run();
+                      if(explicit)Toast.makeText(a,"Lokasi tersimpan: "+l.getProvider(),Toast.LENGTH_LONG).show();
+                  };
+                  listener[0]=new LocationListener(){
+                      public void onLocationChanged(Location l){
+                          if(l==null||done[0])return;
+                          if(best[0]==null || l.getAccuracy()<best[0].getAccuracy())best[0]=l;
+                          if(l.getAccuracy()<=5000||"static".equals(l.getProvider()))finish.run();
+                      }
+                      public void onProviderEnabled(String provider){}
+                      public void onProviderDisabled(String provider){}
+                      public void onStatusChanged(String provider,int status,Bundle extras){}
+                  };
+                  for(String provider:new String[]{"static","network","fused","gps"}){
+                      try{
+                          if(!lm.getAllProviders().contains(provider))continue;
+                          Location old=lm.getLastKnownLocation(provider);
+                          if(old!=null&&("static".equals(provider)||now-old.getTime()<86400000L)&&
+                               (best[0]==null||old.getAccuracy()<best[0].getAccuracy()))best[0]=old;
+                          if(lm.isProviderEnabled(provider))lm.requestLocationUpdates(provider,0,0,listener[0],Looper.getMainLooper());
+                      }catch(Exception ignored){}
+                  }
+                  if(best[0]!=null && (best[0].getAccuracy()<=5000||"static".equals(best[0].getProvider())))finish.run();
+                  else h.postDelayed(finish,15000);
+              }
+              static void permissions(Activity a,int code) {
+                  if(code!=731)return;
+                  Runnable callback=pending;pending=null;
+                  if(allowed(a))request(a,callback==null?()->{}:callback,true);
+                  else failure(a,callback==null?()->{}:callback);
+              }
+              static void failure(Activity a,Runnable changed) {
+                  new AlertDialog.Builder(a).setTitle("Lokasi perangkat tidak tersedia")
+                   .setMessage("TV mungkin tidak memiliki GPS atau penyedia lokasi jaringan. Aktifkan layanan lokasi atau gunakan koordinat manual.")
+                   .setPositiveButton("Pengaturan lokasi",(d,w)->{
+                       try{a.startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));}
+                       catch(Exception e){manual(a,changed);}
+                   }).setNeutralButton("Koordinat manual",(d,w)->manual(a,changed)).setNegativeButton("Batal",null).show();
+              }
+              static void manual(Activity a,Runnable changed) {
+                  LinearLayout box=new LinearLayout(a);box.setOrientation(LinearLayout.VERTICAL);
+                  EditText lat=new EditText(a),lon=new EditText(a);
+                  lat.setHint("Latitude, contoh -6.20");lon.setHint("Longitude, contoh 106.84");
+                  box.addView(lat);box.addView(lon);
+                  new AlertDialog.Builder(a).setTitle("Koordinat jadwal salat").setView(box)
+                   .setPositiveButton("Simpan",(d,w)->{
+                       try{
+                           double x=Double.parseDouble(lat.getText().toString().trim()),y=Double.parseDouble(lon.getText().toString().trim());
+                           if(!Double.isFinite(x)||!Double.isFinite(y)||Math.abs(x)>90||Math.abs(y)>180)throw new IllegalArgumentException();
+                           PrayerLocationPicker.save(a,String.format(Locale.US,"Lokasi manual %.4f, %.4f",x,y),x,y,0);changed.run();
+                       }catch(Exception e){Toast.makeText(a,"Koordinat tidak valid",Toast.LENGTH_LONG).show();}
+                   }).setNegativeButton("Batal",null).show();
+              }
+          }
+          ''')
+          x=j/'HomeWidgets.java'
+          s=x.read_text().replace('void onHomeResumed() {\n        resumedFetch = true;', 'void onHomeResumed() {\n        PbsPrayerLocation.request(activity, this::update, false);\n        resumedFetch = true;')
+          x.write_text(s)
+          x=j/'LauncherSettingsActivity.java'
+          s=x.read_text()
+          s=s.replace('    private void setUpAdzan() {','''    @Override
+              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+                  super.onRequestPermissionsResult(requestCode, permissions, results);
+                  PbsPrayerLocation.permissions(this, requestCode);
+              }
+
+              private void setUpAdzan() {''')
+          old='''            if (!Adzan.canShowBanner(this)) {
+                          Toast.makeText(this, "Banner belum bisa tampil: izin tampil di atas aplikasi belum diberikan",
+                                  Toast.LENGTH_LONG).show();
+                      }'''
+          # Match indentation independently.
+          import re
+          pattern=r'if \(!Adzan\.canShowBanner\(this\)\) \{\s*Toast\.makeText\(this, "Banner belum bisa tampil: izin tampil di atas aplikasi belum diberikan",\s*Toast\.LENGTH_LONG\)\.show\(\);\s*\}'
+          replacement='''if (!Adzan.canShowBanner(this)) {
+                              new android.app.AlertDialog.Builder(this).setTitle("Tes pengingat azan")
+                              .setMessage("Tes berhasil dipanggil. Untuk banner di atas aplikasi lain, aktifkan izin overlay Home pada pengaturan TV.")
+                              .setPositiveButton("Buka izin overlay", (d,w) -> {
+                                  try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                          android.net.Uri.parse("package:"+getPackageName()))); }
+                                  catch(Exception e) { android.widget.Toast.makeText(this,"Menu overlay tidak tersedia pada firmware ini",android.widget.Toast.LENGTH_LONG).show(); }
+                              }).setNegativeButton("Tutup",null).show();
+                          }'''
+          s,n=re.subn(pattern,replacement,s)
+          assert n==1,n
+          s=s.replace('if (adzanChoice != null) refreshAdzan();','if (adzanChoice != null) { refreshAdzan(); Adzan.schedule(this); }')
+          x.write_text(s)
+          x=Path('launcher/app/build.gradle')
+          s=x.read_text().replace('versionCode 15','versionCode 16').replace("versionName '3.6'","versionName '3.6.1'")
+          x.write_text(s)
+          PY
+      - name: Add offline postal index and online adzan downloads
+        working-directory: source
+        run: |
+          git init /tmp/pbs-postal
+          git -C /tmp/pbs-postal fetch --depth=1 https://github.com/sooluh/kodepos.git dd6d45b5b203a34dbf9064232a4f19cedbd450f7
+          git -C /tmp/pbs-postal checkout --detach FETCH_HEAD
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, collections, math, shutil
+          p=Path('launcher/app/src/main')
+          j=p/'java/com/gathin/tvhome'
+          data=json.loads(Path('/tmp/pbs-postal/data/kodepos.json').read_text())
+          assert isinstance(data,list)
+          groups=collections.defaultdict(list)
+          for row in data:
+              try:
+                  code=str(int(row['code'])).zfill(5)
+                  lat,lon=float(row['latitude']),float(row['longitude'])
+                  if len(code)!=5 or not (-90<=lat<=90 and -180<=lon<=180):continue
+                  out={k:str(row.get(k,'') or '') for k in ('village','district','regency','province')}
+                  out.update(code=int(code),latitude=lat,longitude=lon,elevation=float(row.get('elevation') or 0))
+                  if not math.isfinite(out['elevation']):out['elevation']=0
+                  groups[code[:2]].append(out)
+              except (ValueError,TypeError,KeyError):continue
+          assert sum(map(len,groups.values()))>50000
+          assert any(row['code']==13890 for row in groups['13']), 'postal regression 13890'
+          folder=p/'assets/postal'
+          folder.mkdir(parents=True,exist_ok=True)
+          for prefix,rows in groups.items():
+              (folder/(prefix+'.json')).write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')))
+          shutil.copyfile('/tmp/pbs-postal/LICENSE',folder/'LICENSE.txt')
+          (folder/'NOTICE.txt').write_text('Postal data derived from sooluh/kodepos, commit dd6d45b5b203a34dbf9064232a4f19cedbd450f7; transformed into prefix shards. Apache-2.0; refer to upstream for data sources and notices.')
+          x=j/'PrayerLocationPicker.java'
+          s=x.read_text()
+          old='JSONObject reply = new JSONObject(HomeWidgets.get("https://kodepos.vercel.app/search/?q=" + code));\n                JSONArray data = reply.optJSONArray("data");'
+          assert old in s
+          s=s.replace(old,'''JSONArray data;
+                          try (java.io.InputStream in=activity.getAssets().open("postal/"+code.substring(0,2)+".json");
+                               java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()) {
+                              byte[] buf=new byte[8192];int n;
+                              while((n=in.read(buf))!=-1)out.write(buf,0,n);
+                              data=new JSONArray(out.toString("UTF-8"));
+                          } catch(java.io.FileNotFoundException missing) {
+                              data=new JSONArray();
+                          }''')
+          s=s.replace('Layanan kode pos gagal (','Pencarian data kode pos lokal gagal (')
+          x.write_text(s)
+          x=j/'PbsPrayerLocation.java'
+          s=x.read_text()
+          s=s.replace('.setNeutralButton("Koordinat manual",(d,w)->manual(a,changed)).setNegativeButton("Batal",null).show();','.setNeutralButton("Estimasi IP",(d,w)->ipConsent(a,changed)).setNegativeButton("Koordinat manual",(d,w)->manual(a,changed)).show();',1)
+          marker='    static void manual(Activity a,Runnable changed) {'
+          assert marker in s
+          s=s.replace(marker,'''    static void ipConsent(Activity a,Runnable changed) {
+                  new AlertDialog.Builder(a).setTitle("Estimasi lokasi internet")
+                    .setMessage("Layanan ipwho.is menerima alamat IP publik koneksi Anda dan memperkirakan kota. Hasil bukan GPS dan bisa salah. Lokasi hanya disimpan jika Anda menyetujuinya.")
+                    .setPositiveButton("Cari estimasi",(d,w)->{
+                        Toast.makeText(a,"Mencari estimasi IP...",Toast.LENGTH_SHORT).show();
+                        new Thread(()->{
+                            try{
+                                org.json.JSONObject r=new org.json.JSONObject(HomeWidgets.get("https://ipwho.is/?fields=success,country_code,city,region,latitude,longitude,postal"));
+                                if(!r.optBoolean("success")||!"ID".equals(r.optString("country_code")))throw new java.io.IOException("Lokasi Indonesia tidak tersedia");
+                                double lat=r.getDouble("latitude"),lon=r.getDouble("longitude");
+                                if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw new java.io.IOException("Koordinat tidak valid");
+                                String name=r.optString("city")+", "+r.optString("region");
+                                a.runOnUiThread(()->{if(a.isFinishing()||a.isDestroyed())return;
+                                    new AlertDialog.Builder(a).setTitle("Konfirmasi estimasi lokasi")
+                                      .setMessage(name+" ("+r.optString("postal")+")\\\\n"+lat+", "+lon+"\\\\nPerkiraan berdasarkan IP, bukan posisi aktual.")
+                                      .setPositiveButton("Gunakan",(z,k)->{PrayerLocationPicker.save(a,name+" (IP)",lat,lon,0);changed.run();})
+                                      .setNeutralButton("Koordinat manual",(z,k)->manual(a,changed)).setNegativeButton("Batal",null).show();
+                                });
+                            }catch(Exception e){a.runOnUiThread(()->{if(!a.isFinishing()&&!a.isDestroyed())Toast.makeText(a,"Estimasi IP gagal. Gunakan kode pos offline atau koordinat manual.",Toast.LENGTH_LONG).show();});}
+                        },"pbs-ip-location").start();
+                    }).setNegativeButton("Batal",null).show();
+              }
+
+          '''+marker)
+          x.write_text(s)
+          x=j/'AdzanPicker.java'
+          s=x.read_text().replace('static void show(Activity activity, boolean subuh, Runnable onChanged) {','static void showLocal(Activity activity, boolean subuh, Runnable onChanged) {',1)
+          x.write_text(s)
+          x=j/'LauncherSettingsActivity.java'
+          s=x.read_text().replace('AdzanPicker.show(this,','PbsAdzanOnline.show(this,')
+          x.write_text(s)
+          (j/'PbsAdzanOnline.java').write_text(r'''package com.gathin.tvhome;
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.media.MediaPlayer;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.widget.EditText;
+          import android.widget.Toast;
+          import java.io.*;
+          import java.net.*;
+          import java.nio.file.*;
+          final class PbsAdzanOnline {
+              private static boolean busy;
+              private static final long MAX=15L*1024*1024;
+              private static final String BASE="https://cdn.aladhan.com/audio/adhans/";
+              static void show(Activity a,boolean subuh,Runnable changed) {
+                  String[] items=subuh?new String[]{"URL MP3 azan Subuh","File lokal / USB","Hapus pilihan Subuh"}:
+                     new String[]{"Ahmad Al-Nafees","Hafiz Mustafa Özcan","Mishary Rashid Alafasy (Dubai One TV)","URL MP3 sendiri","File lokal / USB","Hapus pilihan"};
+                  new AlertDialog.Builder(a).setTitle(subuh?"Suara azan Subuh":"Pilih suara azan")
+                   .setItems(items,(d,i)->{
+                     if(subuh){
+                       if(i==0)custom(a,true,changed);else if(i==1)AdzanPicker.showLocal(a,true,changed);else remove(a,true,changed);
+                     }else{
+                       if(i<3){String[] f={"a1.mp3","a2.mp3","a4.mp3"};download(a,false,items[i],BASE+f[i],changed);}
+                       else if(i==3)custom(a,false,changed);else if(i==4)AdzanPicker.showLocal(a,false,changed);else remove(a,false,changed);
+                     }
+                   }).setNegativeButton("Batal",null).show();
+              }
+              static File target(Activity a,boolean subuh) {
+                  File d=Config.dir(a);
+                  return d==null?null:new File(d,subuh?Adzan.FILE_SUBUH:Adzan.FILE);
+              }
+              static String key(boolean subuh){return subuh?AdzanPicker.PREF_NAME_SUBUH:AdzanPicker.PREF_NAME;}
+              static void remove(Activity a,boolean subuh,Runnable changed) {
+                  if(busy)return;
+                  File f=target(a,subuh);
+                  if(f!=null&&f.exists()&&!f.delete()){Toast.makeText(a,"Gagal menghapus audio",Toast.LENGTH_SHORT).show();return;}
+                  Adzan.prefs(a).edit().remove(key(subuh)).apply();changed.run();
+              }
+              static void custom(Activity a,boolean subuh,Runnable changed) {
+                  EditText t=new EditText(a);t.setSingleLine(true);t.setHint("https://.../adzan.mp3");t.setInputType(17);
+                  new AlertDialog.Builder(a).setTitle("URL audio HTTPS").setView(t)
+                   .setPositiveButton("Unduh",(d,w)->download(a,subuh,"Audio pilihan sendiri",t.getText().toString().trim(),changed))
+                   .setNegativeButton("Batal",null).show();
+              }
+              static void download(Activity a,boolean subuh,String name,String url,Runnable changed) {
+                  if(busy){Toast.makeText(a,"Unduhan sedang berjalan",Toast.LENGTH_SHORT).show();return;}
+                  new AlertDialog.Builder(a).setTitle("Unduh audio untuk penggunaan pribadi")
+                    .setMessage(name+"\nAudio disimpan lokal. Pastikan Anda memiliki izin untuk menggunakan rekaman tersebut.")
+                    .setPositiveButton("Unduh",(d,w)->{
+                        File f=target(a,subuh);
+                        if(f==null){Toast.makeText(a,"Penyimpanan tidak tersedia",Toast.LENGTH_LONG).show();return;}
+                        busy=true;Toast.makeText(a,"Mengunduh audio...",Toast.LENGTH_SHORT).show();
+                        new Thread(()->{
+                            File tmp=new File(f.getParentFile(),f.getName()+".online");
+                            try {
+                                URL u=new URL(url);
+                                if(!"https".equalsIgnoreCase(u.getProtocol())||u.getUserInfo()!=null)throw new IOException("Gunakan HTTPS");
+                                for(int redirects=0;;redirects++){
+                                    if(redirects>4)throw new IOException("Terlalu banyak redirect");
+                                    HttpURLConnection c=(HttpURLConnection)u.openConnection();
+                                    c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setInstanceFollowRedirects(false);
+                                    try{
+                                        int status=c.getResponseCode();
+                                        if(status>=300&&status<400){u=new URL(u,c.getHeaderField("Location"));if(!"https".equalsIgnoreCase(u.getProtocol()))throw new IOException("Redirect bukan HTTPS");continue;}
+                                        if(status!=200)throw new IOException("HTTP "+status);
+                                        if(c.getContentLengthLong()>MAX)throw new IOException("Audio melebihi 15 MB");
+                                        long size=0;
+                                        try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(tmp)){
+                                            byte[] b=new byte[32768];int n;
+                                            while((n=in.read(b))!=-1){size+=n;if(size>MAX)throw new IOException("Audio melebihi 15 MB");out.write(b,0,n);}
+                                        }
+                                        if(size<1024)throw new IOException("Audio kosong");
+                                        break;
+                                    }finally{c.disconnect();}
+                                }
+                                MediaPlayer check=new MediaPlayer();
+                                try{check.setDataSource(tmp.getAbsolutePath());check.prepare();if(check.getDuration()<=0)throw new IOException("Audio tidak valid");}
+                                finally{check.release();}
+                                a.runOnUiThread(()->{if(a.isFinishing()||a.isDestroyed()){tmp.delete();busy=false;}else preview(a,subuh,name,tmp,f,changed);});
+                            }catch(Exception e){tmp.delete();a.runOnUiThread(()->{busy=false;Toast.makeText(a,"Gagal unduh audio: "+e.getClass().getSimpleName(),Toast.LENGTH_LONG).show();});}
+                        },"pbs-adzan-download").start();
+                    }).setNegativeButton("Batal",null).show();
+              }
+              static void preview(Activity a,boolean subuh,String name,File tmp,File f,Runnable changed){
+                  MediaPlayer player=new MediaPlayer();Handler h=new Handler(Looper.getMainLooper());
+                  final boolean[] released={false};
+                  Runnable stop=()->{if(!released[0]){released[0]=true;player.release();}};
+                  AlertDialog d=new AlertDialog.Builder(a).setTitle(name).setMessage("Audio siap. Dengarkan contoh 10 detik atau simpan untuk azan offline.")
+                    .setNeutralButton("Preview",null).setPositiveButton("Gunakan",(dialog,w)->{
+                        stop.run();
+                        try{Files.move(tmp.toPath(),f.toPath(),StandardCopyOption.REPLACE_EXISTING);Adzan.prefs(a).edit().putString(key(subuh),name).apply();changed.run();}
+                        catch(Exception e){Toast.makeText(a,"Gagal menyimpan audio",Toast.LENGTH_LONG).show();}
+                    }).setNegativeButton("Batal",null).create();
+                  d.setOnDismissListener(z->{h.removeCallbacksAndMessages(null);stop.run();tmp.delete();busy=false;});
+                  d.show();
+                  d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+                      if(released[0])return;
+                      try{if(player.isPlaying()){player.pause();player.seekTo(0);return;}player.reset();player.setDataSource(tmp.getAbsolutePath());player.setOnPreparedListener(mp->{if(!released[0]){mp.start();h.postDelayed(()->{if(!released[0]&&mp.isPlaying())mp.pause();},10000);}});player.prepareAsync();}
+                      catch(Exception e){Toast.makeText(a,"Preview gagal",Toast.LENGTH_SHORT).show();}
+                  });
+              }
+          }
+          ''')
+          x=Path('launcher/app/build.gradle')
+          s=x.read_text().replace('versionCode 16','versionCode 19').replace("versionName '3.6.1'","versionName '3.6.4'")
+          x.write_text(s)
+          PY
+      - name: Add PBS v1.0.5 audio diagnostics and separate test actions
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          j=Path('launcher/app/src/main/java/com/gathin/tvhome')
+
+          x=j/'Adzan.java'
+          s=x.read_text()
+          if 'import android.util.Log;' not in s:
+              s=s.replace('import android.util.TypedValue;','import android.util.TypedValue;\nimport android.util.Log;')
+          pattern=r'(?s)    private static boolean play\(Context c, File f\) \{.*?\n    \}\n\n    private static void chime'
+          replacement='''    private static boolean play(Context c, File f) {
+                  stop();
+                  if (f == null || !f.isFile() || f.length() < 1024) {
+                      Log.w("PBSAdzanAudio", "Audio file missing or too small");
+                      return false;
+                  }
+                  try {
+                      AudioAttributes attrs = new AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_MEDIA)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+                      AudioManager audio = c.getSystemService(AudioManager.class);
+                      audioContext = c.getApplicationContext();
+                      if (audio != null) {
+                          focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                                  .setAudioAttributes(attrs).setAcceptsDelayedFocusGain(false)
+                                  .setOnAudioFocusChangeListener(change -> {
+                                      if (change == AudioManager.AUDIOFOCUS_LOSS) stop();
+                                  }).build();
+                          int focusResult = audio.requestAudioFocus(focus);
+                          Log.i("PBSAdzanAudio", "focus=" + focusResult + " mediaVolume="
+                                  + audio.getStreamVolume(AudioManager.STREAM_MUSIC) + "/"
+                                  + audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+                      }
+                      MediaPlayer mp = new MediaPlayer();
+                      mp.setAudioAttributes(attrs);
+                      mp.setVolume(1f, 1f);
+                      mp.setOnPreparedListener(m -> {
+                          try {
+                              if (audio != null && audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0)
+                                  Log.w("PBSAdzanAudio", "Media volume is zero");
+                              m.start();
+                              Log.i("PBSAdzanAudio", "playback started; durationMs=" + m.getDuration());
+                          } catch (Exception e) {
+                              Log.e("PBSAdzanAudio", "start failed", e);
+                              stop();
+                          }
+                      });
+                      mp.setOnCompletionListener(m -> stop());
+                      mp.setOnErrorListener((m, what, extra) -> {
+                          Log.e("PBSAdzanAudio", "MediaPlayer error what=" + what + " extra=" + extra);
+                          stop();
+                          return true;
+                      });
+                      mp.setDataSource(f.getAbsolutePath());
+                      player = mp;
+                      mp.prepareAsync();
+                      return true;
+                  } catch (Exception e) {
+                      Log.e("PBSAdzanAudio", "prepare failed", e);
+                      stop();
+                      return false;
+                  }
+              }
+
+              static String audioDiagnostics(Context c) {
+                  AudioManager a = c.getSystemService(AudioManager.class);
+                  int volume = a == null ? -1 : a.getStreamVolume(AudioManager.STREAM_MUSIC);
+                  int max = a == null ? -1 : a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                  File normal = file(c, false);
+                  File fajr = file(c, true);
+                  StringBuilder outputs = new StringBuilder();
+                  if (a != null && android.os.Build.VERSION.SDK_INT >= 23) {
+                      for (android.media.AudioDeviceInfo d : a.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                          if (outputs.length() > 0) outputs.append(", ");
+                          outputs.append(d.getProductName()).append(" (type ").append(d.getType()).append(")");
+                      }
+                  }
+                  return "Volume media: " + volume + "/" + max
+                          + "\\nAudio aktif: " + (a != null && a.isMusicActive())
+                          + "\\nFile azan: " + (normal == null ? "belum dipilih" : normal.length() + " byte")
+                          + "\\nFile Subuh: " + (fajr == null ? "belum dipilih" : fajr.length() + " byte")
+                          + "\\nOutput audio: " + (outputs.length() == 0 ? "tidak terdeteksi oleh Android" : outputs);
+              }
+
+              private static void chime'''
+          s,n=re.subn(pattern,lambda m: replacement,s,count=1)
+          assert n==1, 'Adzan.play block not found'
+          x.write_text(s)
+
+          x=j/'AdzanPicker.java'
+          s=x.read_text()
+          pattern=r'(?s)        void play\(int position, Uri uri\) \{.*?\n        \}\n\n        /\*\* The preview ran out'
+          replacement='''        void play(int position, Uri uri) {
+                      stop();
+                      playing = position;
+                      try {
+                          MediaPlayer p = new MediaPlayer();
+                          p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                  .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                          p.setVolume(1f, 1f);
+                          p.setOnPreparedListener(mp -> {
+                              try {
+                                  android.media.AudioManager am = context.getSystemService(android.media.AudioManager.class);
+                                  if (am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0)
+                                      Toast.makeText(context, "Volume media TV = 0. Naikkan volume TV.", Toast.LENGTH_LONG).show();
+                                  mp.start();
+                                  Toast.makeText(context, "Audio mulai diputar. Tekan OK lagi untuk memakai.", Toast.LENGTH_SHORT).show();
+                                  handler.postDelayed(this::silence, PREVIEW_MS);
+                              } catch (Exception e) {
+                                  Toast.makeText(context, "Gagal memulai audio: " + e.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+                                  stop();
+                              }
+                          });
+                          p.setOnErrorListener((mp, what, extra) -> {
+                              Toast.makeText(context, "MP3 tidak dapat diputar (MediaPlayer " + what + "/" + extra + ")", Toast.LENGTH_LONG).show();
+                              stop();
+                              return true;
+                          });
+                          p.setDataSource(context, uri);
+                          player = p;
+                          p.prepareAsync();
+                          Toast.makeText(context, "Menyiapkan preview audio...", Toast.LENGTH_SHORT).show();
+                      } catch (Exception e) {
+                          Toast.makeText(context, "File ini tidak bisa diputar: " + e.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+                          stop();
+                      }
+                  }
+
+                  /** The preview ran out'''
+          s,n=re.subn(pattern,replacement,s,count=1)
+          assert n==1, 'AdzanPicker preview block not found'
+          x.write_text(s)
+
+          x=j/'PbsAdzanOnline.java'
+          s=x.read_text()
+          if 'import android.media.AudioAttributes;' not in s:
+              s=s.replace('import android.media.MediaPlayer;','import android.media.MediaPlayer;\n          import android.media.AudioAttributes;\n          import android.media.AudioManager;')
+          pattern=r'player\.reset\(\);player\.setDataSource\(tmp\.getAbsolutePath\(\)\);player\.setOnPreparedListener\(mp->\{if\(!released\[0\]\)\{mp\.start\(\);h\.postDelayed\(\(\)->\{if\(!released\[0\]&&mp\.isPlaying\(\)\)mp\.pause\(\);\},10000\);\}\}\);player\.prepareAsync\(\);'
+          replacement='''player.reset();
+                              player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                      .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                              player.setVolume(1f,1f);
+                              player.setDataSource(tmp.getAbsolutePath());
+                              player.setOnPreparedListener(mp->{
+                                  if(!released[0]){
+                                      AudioManager am=a.getSystemService(AudioManager.class);
+                                      if(am!=null&&am.getStreamVolume(AudioManager.STREAM_MUSIC)==0)
+                                          Toast.makeText(a,"Volume media TV = 0. Naikkan volume TV.",Toast.LENGTH_LONG).show();
+                                      mp.start();
+                                      Toast.makeText(a,"Preview azan mulai diputar",Toast.LENGTH_SHORT).show();
+                                      h.postDelayed(()->{if(!released[0]&&mp.isPlaying())mp.pause();},10000);
+                                  }
+                              });
+                              player.setOnErrorListener((mp,what,extra)->{
+                                  Toast.makeText(a,"Preview gagal (MediaPlayer "+what+"/"+extra+")",Toast.LENGTH_LONG).show();
+                                  return true;
+                              });
+                              player.prepareAsync();'''
+          s,n=re.subn(pattern,replacement,s,count=1)
+          assert n==1, 'PbsAdzanOnline preview block not found'
+          x.write_text(s)
+
+          x=j/'LauncherSettingsActivity.java'
+          s=x.read_text()
+          pattern=r'(?s)        findViewById\(R\.id\.adzanTest\)\.setOnClickListener\(v -> \{.*?\n        \}\);'
+          replacement='''        findViewById(R.id.adzanTest).setOnClickListener(v ->
+                    new AlertDialog.Builder(this).setTitle("Pilih jenis pengujian")
+                            .setItems(new String[]{"Tes banner", "Tes nada", "Diagnostik & tes suara azan"}, (dialog, which) -> {
+                                if (which == 0) {
+                                    Adzan.announce(this, 3, Adzan.BANNER);
+                                    if (!Adzan.canShowBanner(this)) {
+                                        new AlertDialog.Builder(this).setTitle("Izin overlay belum aktif")
+                                                .setMessage("Manager PBS dapat memberikan izin ini melalui ADB. Jika belum, buka pengaturan Display over other apps.")
+                                                .setPositiveButton("Buka pengaturan", (d,w) -> {
+                                                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                            android.net.Uri.parse("package:"+getPackageName()))); }
+                                                    catch (Exception e) { Toast.makeText(this,"Pengaturan overlay tidak tersedia",Toast.LENGTH_LONG).show(); }
+                                                }).setNegativeButton("Tutup",null).show();
+                                    }
+                                } else if (which == 1) {
+                                    Adzan.announce(this, 3, Adzan.CHIME);
+                                } else {
+                                    new AlertDialog.Builder(this).setTitle("Diagnostik audio")
+                                            .setMessage(Adzan.audioDiagnostics(this))
+                                            .setPositiveButton("Putar tes suara", (d,w) -> {
+                                                if (Adzan.file(this, false) == null)
+                                                    Toast.makeText(this,"Belum ada file azan. Pilih dan unduh suara azan terlebih dahulu.",Toast.LENGTH_LONG).show();
+                                                Adzan.announce(this, 3, Adzan.SOUND);
+                                            }).setNegativeButton("Tutup",null).show();
+                                }
+                            }).setNegativeButton("Batal",null).show());'''
+          s,n=re.subn(pattern,replacement,s,count=1)
+          assert n==1, 'adzan test button not found'
+          x.write_text(s)
+          PY
+      - name: Apply PBS v1.0.6 cumulative Smart Prayer and Wallpaper Center
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v106-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.7 Visual Wallpaper Gallery and Online Live Wallpaper
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v107-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.8 launcher wallpaper handoff and external storage
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v108-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.9 ThemeProvider media whitelist
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v109-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.11 Launcher apply acknowledgement
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v111-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.12 Manager settings receiver
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v112-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.13 Launcher AQ-key and adzan attribution support
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v113-launcher-fix-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.16 responsive logo, online Subuh and resilient live wallpaper loop
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v116-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.17 dedicated logo provider path and regression test
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v117-launcher-logo-fix.py
+          git diff --check
+      - name: Apply PBS v1.0.18 embedded branding and frame-aware infinite playback
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v118-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.19 video loop and football reliability
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v119-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.20 official football providers and stable video baseline
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v120-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.21 five-widget dashboard and FootballData.io
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v121-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.22 Launcher refresh and dual-mode weather
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v122-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.23 deterministic five-widget row layout and state read-back
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v123-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.24 five-widget row selector, PBS branding and Wi-Fi SSID
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v124-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.25 self-healing widget rows, measured branding and clean dock
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v125-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.26 Persistent Dashboard, Fixed Dock and PBS Branding
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v126-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.27 restore stock CleanYourTV dock and upper-right PBS branding
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v127-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.28 measured branding and Sola widget/grid layout
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v128-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.29 true right-edge branding
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v129-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.30 reference header order (company then logo)
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v130-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.31 YUD-style dock and dashboard scroll
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v131-launcher-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.32 Simple/Detail Prayer Widget and Hari Raya Countdown
+        working-directory: source
+        run: |
+          python3 ../scripts/pbs-v132-launcher-patch.py
+          git diff --check
+      - name: Build original extended TV launcher
+        working-directory: source/launcher
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease -PlauncherApplicationId=com.gathin.tvhome
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch original phone Manager
+        run: |
+          git init manager
+          git -C manager fetch --depth=1 https://github.com/udhaykumarbala/cleanyourtv-app.git 03ad20ebec68284a362b9d90690876c18e212286
+          git -C manager checkout --detach FETCH_HEAD
+          git -C manager submodule update --init --depth 1
+      - name: Add PBS post-install permission grant through the paired ADB session
+        working-directory: manager
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('core/flows/src/main/kotlin/tv/cleanyour/core/flows/SetupMachine.kt')
+          s=p.read_text()
+          if 'import tv.cleanyour.core.model.RawShell' not in s:
+              s=s.replace('import tv.cleanyour.core.model.PackageName',
+                          'import tv.cleanyour.core.model.PackageName\nimport tv.cleanyour.core.model.RawShell\nimport tv.cleanyour.core.model.ShellLine')
+          if 'import tv.cleanyour.core.session.ExecSpec' not in s:
+              s=s.replace('import tv.cleanyour.core.session.BootOutcome',
+                          'import tv.cleanyour.core.session.BootOutcome\nimport tv.cleanyour.core.session.ExecSpec')
+          marker='    private suspend fun onFinished(tvId: TvId, f: RunState.Finished) {'
+          assert marker in s
+          helper='''    @OptIn(RawShell::class)
+              private suspend fun grantPbsLauncherPermissions(tvId: TvId) {
+                  val live = deps.sessions.existing(tvId)
+                  if (live == null || live.state.value !is ConnectionState.Connected) {
+                      deps.log.line("setup: PBS launcher permission grant skipped; ADB session is not connected")
+                      return
+                  }
+                  val commands = mutableListOf(
+                      "appops set com.gathin.tvhome SYSTEM_ALERT_WINDOW allow",
+                      "pm grant com.gathin.tvhome android.permission.ACCESS_FINE_LOCATION",
+                      "pm grant com.gathin.tvhome android.permission.ACCESS_COARSE_LOCATION"
+                  )
+                  if (live.identity.sdk >= 31)
+                      commands.add("appops set com.gathin.tvhome SCHEDULE_EXACT_ALARM allow")
+                  if (live.identity.sdk >= 33)
+                      commands.add("pm grant com.gathin.tvhome android.permission.READ_MEDIA_AUDIO")
+                  else
+                      commands.add("pm grant com.gathin.tvhome android.permission.READ_EXTERNAL_STORAGE")
+                  for (command in commands) {
+                      val result = runCatching {
+                          live.exec(ShellLine(command), ExecSpec(timeoutMs = 10000, idleTimeoutMs = 5000, stdoutCap = 2048, stderrCap = 2048))
+                      }.getOrNull()
+                      val label = when {
+                          command.contains("SYSTEM_ALERT_WINDOW") -> "overlay"
+                          command.contains("SCHEDULE_EXACT_ALARM") -> "exact-alarm"
+                          command.contains("ACCESS_FINE_LOCATION") -> "location-fine"
+                          command.contains("ACCESS_COARSE_LOCATION") -> "location-coarse"
+                          else -> "media-audio"
+                      }
+                      deps.log.line("setup: PBS launcher permission $label " + if (result?.exit == 0) "granted" else "not-granted")
+                  }
+                  val verify = runCatching {
+                      live.exec(ShellLine("appops get com.gathin.tvhome SYSTEM_ALERT_WINDOW"),
+                          ExecSpec(timeoutMs = 8000, idleTimeoutMs = 4000, stdoutCap = 2048, stderrCap = 2048))
+                  }.getOrNull()
+                  deps.log.line("setup: PBS launcher overlay verification " +
+                      if (verify != null && verify.exit == 0 && verify.stdout.contains("allow", ignoreCase = true)) "PASS" else "CHECK_REQUIRED")
+              }
+
+          '''
+          s=s.replace(marker,helper+marker,1)
+          old='''        val switchFailure = if (f.home == HomeOutcome.VERIFY_FAILED) logHomeSwitchFailure(f.plan) else null'''
+          new='''        if (f.plan.kind == PlanKind.SETUP &&
+                      (f.status == RunStatus.COMPLETED || f.status == RunStatus.COMPLETED_WITH_SKIPS) &&
+                      f.plan.sections.isNotEmpty()) {
+                  grantPbsLauncherPermissions(tvId)
+              }
+              val switchFailure = if (f.home == HomeOutcome.VERIFY_FAILED) logHomeSwitchFailure(f.plan) else null'''
+          assert old in s
+          s=s.replace(old,new,1)
+          p.write_text(s)
+          PY
+      - name: Apply PBS v1.0.8 Manager Visual Wallpaper Studio and encrypted API key sync
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v108-manager-patch.py
+          git diff --check
+      - name: Integrate Wallpaper Studio inside Look and use ThemeProvider transfer
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v109-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.10 Look More options and persistent Manager API key
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v110-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.11 separate wallpaper galleries and live-video handoff
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v111-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.12 infinite Wallpaper and Live Wallpaper pagination
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v112-manager-gallery-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.12 Manager football prayer adzan and Gemini controls
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v112-manager-ui-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.12 encrypted Gemini vault and ADB settings sync
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v112-manager-sync-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.12 foreground wallpaper transfer progress
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v112-manager-progress-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.13 Manager Gemini AQ, phone GPS and online adzan library
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v113-manager-fix-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.15 SHARP Google TV safe opt-in Home Helper
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v115-sharp-home-helper.py
+          git diff --check
+      - name: Apply PBS v1.0.16 Manager password-gated branding and postal lookup
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v116-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.17 standalone Logo TV menu and transfer fix
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v117-manager-logo-fix.py
+          git diff --check
+      - name: Apply PBS v1.0.18 protected branding controls
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v118-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.19 Manager version
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v119-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.20 Manager football settings
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v120-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.21 Manager FootballData and widget controls
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v121-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.22 Manager weather mode and independent widget sync
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v122-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.23 Manager widget-state verification
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v123-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.24 Manager Widgets in a Row control and TV read-back
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v124-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.25 Manager cumulative release
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v125-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.26 Manager cumulative release
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v126-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.27 Manager cumulative release
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v127-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.28 Manager cumulative release
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v128-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.29 Manager cumulative release
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v129-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.30 Manager cumulative release
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v130-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.31 Manager cumulative release
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v131-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.32 Manager Simple/Detail prayer controls
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v132-manager-patch.py
+          git diff --check
+      - name: Locate installed SDK and prepare API 37
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          ls "$SDK/platforms" "$SDK/build-tools" || true
+          if [ ! -d "$SDK/platforms/android-37" ] && [ ! -d "$SDK/platforms/android-37.0" ]; then
+            SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n1)"
+            test -x "$SDKMANAGER"
+            "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-37.0"
+          fi
+          BT="$SDK/build-tools/36.0.0/apksigner"
+          test -x "$BT"
+          echo "ANDROID_APKSIGNER=$BT" >> "$GITHUB_ENV"
+          echo "ANDROID_ZIPALIGN=$(dirname "$BT")/zipalign" >> "$GITHUB_ENV"
+          echo "ANDROID_AAPT=$(dirname "$BT")/aapt" >> "$GITHUB_ENV"
+      - name: Restore permanent release signing keys
+        env:
+          PBS_MANAGER_KEYSTORE_B64: ${{ secrets.PBS_MANAGER_KEYSTORE_B64 }}
+          PBS_MANAGER_KEYSTORE_PASSWORD: ${{ secrets.PBS_MANAGER_KEYSTORE_PASSWORD }}
+          PBS_MANAGER_KEY_ALIAS: ${{ secrets.PBS_MANAGER_KEY_ALIAS }}
+          PBS_LAUNCHER_KEYSTORE_B64: ${{ secrets.PBS_LAUNCHER_KEYSTORE_B64 }}
+          PBS_LAUNCHER_KEYSTORE_PASSWORD: ${{ secrets.PBS_LAUNCHER_KEYSTORE_PASSWORD }}
+          PBS_LAUNCHER_KEY_ALIAS: ${{ secrets.PBS_LAUNCHER_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$PBS_MANAGER_KEYSTORE_B64"
+          test -n "$PBS_MANAGER_KEYSTORE_PASSWORD"
+          test -n "$PBS_MANAGER_KEY_ALIAS"
+          test -n "$PBS_LAUNCHER_KEYSTORE_B64"
+          test -n "$PBS_LAUNCHER_KEYSTORE_PASSWORD"
+          test -n "$PBS_LAUNCHER_KEY_ALIAS"
+          mkdir -p signing
+          python3 - <<'PY'
+          import os, re, base64
+          from pathlib import Path
+          items = [
+              ("PBS_MANAGER_KEYSTORE_B64", "signing/manager-release.jks"),
+              ("PBS_LAUNCHER_KEYSTORE_B64", "signing/launcher-release.jks"),
+          ]
+          for env_name, output in items:
+              compact = "".join(os.environ[env_name].split())
+              if not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", compact):
+                  raise SystemExit(env_name + ": contains non-Base64 characters")
+              if len(compact) % 4:
+                  raise SystemExit(env_name + ": invalid Base64 length " + str(len(compact)))
+              try:
+                  decoded = base64.b64decode(compact, validate=True)
+              except Exception as exc:
+                  raise SystemExit(env_name + ": Base64 decode failed: " + str(exc))
+              if not decoded:
+                  raise SystemExit(env_name + ": decoded keystore is empty")
+              Path(output).write_bytes(decoded)
+              print(env_name + ": Base64 decoded; chars=" + str(len(compact)) + "; bytes=" + str(len(decoded)))
+          PY
+          chmod 600 signing/*.jks
+          python3 - <<'PY'
+          import os, subprocess, sys
+          checks = [
+              ("Manager", "signing/manager-release.jks", "PBS_MANAGER_KEYSTORE_PASSWORD", "PBS_MANAGER_KEY_ALIAS"),
+              ("Launcher", "signing/launcher-release.jks", "PBS_LAUNCHER_KEYSTORE_PASSWORD", "PBS_LAUNCHER_KEY_ALIAS"),
+          ]
+          for label, path, pass_name, alias_name in checks:
+              cmd = ["keytool", "-list", "-keystore", path, "-storepass", os.environ[pass_name], "-alias", os.environ[alias_name]]
+              result = subprocess.run(cmd, capture_output=True, text=True)
+              if result.returncode:
+                  detail = (result.stderr or result.stdout or "keytool returned non-zero").strip()
+                  print(label + " keystore validation failed: " + detail)
+                  sys.exit(result.returncode)
+              print(label + " keystore password and alias verified.")
+          PY
+          echo "Both permanent release keystores and aliases restored and validated."
+      - name: Embed verified launcher and update only its trust pin
+        env:
+          PBS_LAUNCHER_KEYSTORE_PASSWORD: ${{ secrets.PBS_LAUNCHER_KEYSTORE_PASSWORD }}
+          PBS_LAUNCHER_KEY_PASSWORD: ${{ secrets.PBS_LAUNCHER_KEY_PASSWORD }}
+          PBS_LAUNCHER_KEY_ALIAS: ${{ secrets.PBS_LAUNCHER_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil, subprocess, hashlib, os
+          manager=Path('manager')
+          launcher=Path('source/launcher/app/build/outputs/apk/release/app-release.apk')
+          assert launcher.is_file(), launcher
+          # Sign launcher with its permanent release key; never generate a key on an ephemeral runner.
+          ks=Path('signing/launcher-release.jks')
+          alias=os.environ['PBS_LAUNCHER_KEY_ALIAS']
+          storepass=os.environ['PBS_LAUNCHER_KEYSTORE_PASSWORD']
+          keypass=os.environ['PBS_LAUNCHER_KEY_PASSWORD']
+          assert ks.is_file(),ks
+          signed=launcher.with_name('pbs-signed.apk')
+          subprocess.run([os.environ['ANDROID_APKSIGNER'],'sign','--ks',str(ks),'--ks-pass','pass:'+storepass,'--key-pass','pass:'+keypass,'--ks-key-alias',alias,'--out',str(signed),str(launcher)],check=True)
+          launcher=signed
+          subprocess.run([os.environ['ANDROID_APKSIGNER'],'verify','--print-certs',str(launcher)],check=True)
+          cert=subprocess.check_output(['keytool','-exportcert','-keystore',str(ks),'-storepass',storepass,'-alias',alias])
+          signer=hashlib.sha256(cert).hexdigest()
+          badging=subprocess.check_output([os.environ['ANDROID_AAPT'],'dump','badging',str(launcher)],text=True)
+          print(badging.splitlines()[0])
+          match=re.search(r"^package:\s+name='([^']+)'\s+versionCode='([^']+)'\s+versionName='([^']+)'",badging,re.M)
+          assert match is not None,badging[:500]
+          pkg,code,name=match.groups()
+          assert pkg=='com.gathin.tvhome',pkg
+          assets=manager/'android/platform/src/main/assets/bundled'
+          shutil.copyfile(launcher,assets/'cleanyourtv-launcher.apk')
+          p=manager/'core/trust/src/main/kotlin/tv/cleanyour/core/trust/Pins.kt'
+          s=p.read_text()
+          old=re.search(r'const val SIGNER_SHA256 = "([0-9a-f]{64})"',s).group(1)
+          # Curtain stays byte identical and signed by original maintainer.
+          s=s.replace('const val SIGNER_SHA256 = PinnedLauncher.SIGNER_SHA256','const val SIGNER_SHA256 = "'+old+'"')
+          for key,val in {'UPSTREAM_COMMIT':'"3de030ded68a046cd45a79aab9e53fb031ce639b"','VERSION_CODE':code+'L','VERSION_NAME':'"'+name+'"','SIZE':str(launcher.stat().st_size)+'L','SHA256':'"'+hashlib.sha256(launcher.read_bytes()).hexdigest()+'"','SIGNER_SHA256':'"'+signer+'"'}.items():
+              s,n=re.subn(r'(const val '+key+r' = )[^\n]+',lambda m:m.group(1)+val,s,count=1)
+              assert n==1,key
+          p.write_text(s)
+          p=manager/'build-logic/convention/src/main/kotlin/AndroidConventionPlugins.kt'
+          s=p.read_text()
+          assert s.count('applicationId = "tv.cleanyour.app"')==1
+          p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
+          p=manager/'app/build.gradle.kts'
+          s=p.read_text()
+          assert 'versionCode = 62' in s and 'versionName = "1.0.32"' in s
+          p.write_text(s)
+          # Distinguish this unofficial phone build from the original.
+          for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
+              s=p.read_text()
+              s=re.sub(r'(<string name="app_name"[^>]*>)[^<]*(</string>)',r'\1PBS Clean Your TV\2',s)
+              p.write_text(s)
+          # Record source attribution in bundled assets.
+          (assets/'PBS-EXTENSIONS-NOTICE.txt').write_text('Unofficial PBS preview. Manager: udhaykumarbala/cleanyourtv-app at 03ad20e. Launcher: Gathin23/cleanyourtv at 3de030d. Selective extensions: solahudin24/cleanyourtv-sola at e1170ce. All retain their original MIT notices.\n'+(Path('source')/'LICENSE').read_text()+'\n'+subprocess.check_output(['git','-C','source','show','e1170ce1fd4379c3270a6b63b04ee47d043a969f:LICENSE'],text=True))
+          print('Launcher pin updated:',pkg,code,name,launcher.stat().st_size,signer)
+          PY
+      - name: Build original Manager Full release with embedded launcher
+        working-directory: manager
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleFullRelease -Pcyt.homeHelper=true --console=plain
+      - name: Sign and verify single APK
+        env:
+          PBS_MANAGER_KEYSTORE_PASSWORD: ${{ secrets.PBS_MANAGER_KEYSTORE_PASSWORD }}
+          PBS_MANAGER_KEY_PASSWORD: ${{ secrets.PBS_MANAGER_KEY_PASSWORD }}
+          PBS_MANAGER_KEY_ALIAS: ${{ secrets.PBS_MANAGER_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
+          test -s "$APK"
+          "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" sign --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.32.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.32.apk
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile,hashlib
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.32.apk')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              assert 'tv/cleanyour/core/planner/home-helper' in z.namelist(), 'Home Helper marker absent'
+              assert 'tv/cleanyour/core/planner/wizard-stays-any-brand' not in z.namelist(), 'Unexpected safety override'
+              print('Safe Home Helper marker verified; global R0 override disabled')
+              assert 'assets/postal/13.json' in z.namelist(), 'Manager postal index missing'
+              assert hashlib.sha256(z.read('assets/pbs-default-brand.webp')).hexdigest() == '6d914ae10af227a6fe6a4f51cf807040fb7816988818743dab5bc88c959c759c'
+              import io
+              with zipfile.ZipFile(io.BytesIO(z.read('assets/bundled/cleanyourtv-launcher.apk'))) as embedded:
+                  assert embedded.testzip() is None
+                  assert embedded.read('assets/pbs-default-brand.webp') == z.read('assets/pbs-default-brand.webp')
+              print('PASS: same supplied PBS logo embedded in Manager and Launcher')
+              for name in ('cleanyourtv-launcher.apk','cleanyourtv-curtain.apk','index.json','index.json.minisig','keys.json','keys.json.minisig'):
+                  asset='assets/bundled/'+name
+                  data=z.read(asset)
+                  expected=(Path('manager/android/platform/src/main/assets/bundled')/name).read_bytes()
+                  assert data==expected,asset
+              print('All six bundled assets verified',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PBS-CleanYourTV-Manager-Full-v1.0.32
+          path: output/*.apk
+          if-no-files-found: error
