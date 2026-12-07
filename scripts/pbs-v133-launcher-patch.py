@@ -799,6 +799,7 @@ edit(p,
 '''    void shutdown() {
         io.shutdownNow();
         main.removeCallbacksAndMessages(null);
+        resourceScheduled = false;
     }''',
 '''    void shutdown() {
         io.shutdownNow();
