@@ -888,12 +888,12 @@ edit(p,
         if (j.has("show_weather")) e.putBoolean(HomeWidgets.PREF_SHOW_WEATHER, j.getBoolean("show_weather"));''',
 "receive Netflix and calendar settings")
 edit(p,
-'''                + "\\\\nshow_calendar=" + p.getBoolean(HomeWidgets.PREF_SHOW_CALENDAR, true)
-                + "\\\\nshow_football="''',
-'''                + "\\\\nshow_calendar=" + p.getBoolean(HomeWidgets.PREF_SHOW_CALENDAR, true)
-                + "\\\\nshow_netflix=" + p.getBoolean(HomeWidgets.PREF_SHOW_NETFLIX, true)
-                + "\\\\ncalendar_display_mode=" + HomeWidgets.calendarModeOf(p)
-                + "\\\\nshow_football="''',
+'''                + "\\nshow_calendar=" + p.getBoolean(HomeWidgets.PREF_SHOW_CALENDAR, true)
+                + "\\nshow_football="''',
+'''                + "\\nshow_calendar=" + p.getBoolean(HomeWidgets.PREF_SHOW_CALENDAR, true)
+                + "\\nshow_netflix=" + p.getBoolean(HomeWidgets.PREF_SHOW_NETFLIX, true)
+                + "\\ncalendar_display_mode=" + HomeWidgets.calendarModeOf(p)
+                + "\\nshow_football="''',
 "write Netflix and calendar state read-back")
 
 # 7) Give Netflix its own subtle red accent while retaining PBS Cinematic glass.
