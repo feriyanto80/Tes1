@@ -13,3 +13,5 @@ Hotfix 1: reset HomeWidgets.java patch target after applying WidgetStyle.java ed
 Hotfix 2: reload HomeWidgets.java into the patch buffer before inserting Detail renderer.
 
 Hotfix 3: use the existing adaptive cardHeightDp/rowHeights engine; remove obsolete fixed-height anchor.
+
+Manager hotfix: align prayer display control insertion with v1.0.21 renamed toggle label.
