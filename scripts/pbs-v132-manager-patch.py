@@ -34,16 +34,8 @@ edit(p,
 # 2) Manager UI exposes exactly two modes in the existing PBS TV settings sheet.
 p = F / "PbsTvSettingsSheet.kt"
 edit(p,
-'''                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Tampilkan widget Sholat & Adzan", Modifier.weight(1f))
-                        Switch(draft.showPrayer, { draft = draft.copy(showPrayer = it) })
-                    }
-                    OutlinedTextField(draft.prayerName,''',
-'''                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Tampilkan widget Sholat & Adzan", Modifier.weight(1f))
-                        Switch(draft.showPrayer, { draft = draft.copy(showPrayer = it) })
-                    }
-                    Text("Tampilan widget adzan", style = MaterialTheme.typography.bodySmall)
+'''                    OutlinedTextField(draft.prayerName,''',
+'''                    Text("Tampilan widget adzan", style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(draft.prayerDisplayMode == "simple", {
                             draft = draft.copy(prayerDisplayMode = "simple")
