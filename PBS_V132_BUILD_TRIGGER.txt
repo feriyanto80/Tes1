@@ -1,0 +1,3 @@
+PBS CleanYourTV v1.0.32 cumulative build trigger.
+Base: v1.0.31.
+Features: PBS Cinematic glass cards; prayer widget Simple and Detail + Hari Raya modes in Launcher and Manager; locked PBS logo/company header; five-widget order retained; YUD-style dock retained; permanent signing retained.
