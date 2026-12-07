@@ -176,6 +176,7 @@ p.write_text(s)
 
 # The original three-skin implementation remains in the source for compatibility,
 # but only Simple and the new Detail card are exposed to the user.
+p = J / "HomeWidgets.java"
 edit(p,
 '''            if (ps == 1 && skinPrayerBig == null) skinPrayerBig = inflateInto(pc, R.layout.skin_prayer_big);''',
 '''            if (ps == 1 && skinPrayerDetail == null) skinPrayerDetail = inflateInto(pc, R.layout.skin_prayer_detail);''',
