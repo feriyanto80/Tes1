@@ -255,7 +255,7 @@ edit(p,
 # Replace the existing five-card arrangement with five responsive cards plus a
 # full-width Netflix feature row. Existing Widgets-in-a-Row remains capped at 5.
 s = p.read_text()
-pattern = re.compile(r"    private String lastStyleKey = \"\";\n    private String lastArrangementKey = \"\";\n\n    private void arrangeCards\(\) \{.*?\n    \}", re.S)
+pattern = re.compile(r"    private String lastStyleKey = \"\";\n    private String lastArrangementKey = \"\";\n.*?    private void arrangeCards\(\) \{.*?\n    \}", re.S)
 replacement = r'''    private String lastStyleKey = "";
     private String lastArrangementKey = "";
 
