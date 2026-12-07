@@ -7,3 +7,5 @@ Brand lock: do not modify the current PBS logo and PT. PANCA BASWARA SAKTI posit
 CI registration: default-branch workflow shim is now active; trigger the v1.0.32 build.
 
 Retry 2: replace brittle applySkins block anchor with three exact per-line replacements; no branding or signing changes.
+
+Hotfix 1: reset HomeWidgets.java patch target after applying WidgetStyle.java edits.
