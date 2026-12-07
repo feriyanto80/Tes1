@@ -347,6 +347,17 @@ edit(p,
 "size parent widget row for Detail prayer mode")
 p.write_text(s)
 
+# The existing two-row height gate was fixed at 140dp. Honour the taller
+# Detail card so the countdown row is not clipped on Android TV.
+p = J / "HomeWidgets.java"
+edit(p,
+'''        int targetHeightDp = (primaryVisible ? 140 : 0) + ((showWeather || showResource) ? 150 : 0);''',
+'''        int primaryCardHeightDp = prefs.getBoolean(PREF_SHOW_PRAYER, true) && prayerSkinOf(activity, prefs) == 1
+                ? DETAIL_DP : ROW_DP;
+        int targetHeightDp = (primaryVisible ? primaryCardHeightDp : 0) + ((showWeather || showResource) ? 150 : 0);''',
+"size parent widget row for Detail prayer mode")
+p.write_text(s)
+
 # The detail card is intentionally self-contained: it does not change the
 # widget sequence, the logo row, or the dock/navigation code.
 xml = r'''<?xml version="1.0" encoding="utf-8"?>
