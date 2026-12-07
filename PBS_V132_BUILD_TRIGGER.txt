@@ -15,3 +15,5 @@ Hotfix 2: reload HomeWidgets.java into the patch buffer before inserting Detail 
 Hotfix 3: use the existing adaptive cardHeightDp/rowHeights engine; remove obsolete fixed-height anchor.
 
 Manager hotfix: align prayer display control insertion with v1.0.21 renamed toggle label.
+
+Hotfix 4: insert Manager Simple/Detail controls at the stable prayer-name field anchor; preserve the existing Sholat & Adzan toggle and location controls.
