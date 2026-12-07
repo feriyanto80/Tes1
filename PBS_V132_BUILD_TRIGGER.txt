@@ -3,3 +3,5 @@ Base: v1.0.31.
 Prayer widget: Simple preserves current card; Detail adds five prayer times and Ramadan, Idul Fitri, Idul Adha countdowns. Manager and Launcher expose the same setting and Manager verifies actual TV read-back.
 Visuals: PBS Cinematic dark glass cards, wider/taller prayer detail card. Existing wallpaper, five-widget order, YUD-style scrolling dock and app row are retained.
 Brand lock: do not modify the current PBS logo and PT. PANCA BASWARA SAKTI position, spacing or header layout. Permanent signing retained.
+
+CI registration: default-branch workflow shim is now active; trigger the v1.0.32 build.
