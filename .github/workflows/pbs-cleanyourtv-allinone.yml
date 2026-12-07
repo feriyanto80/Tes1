@@ -1,4 +1,4 @@
-# PBS v1.0.32 cumulative: Cinematic glass UI and dual Simple/Detail Hari Raya prayer widget.
+# PBS v1.0.32 cumulative: Simple/Detail prayer widget and Islamic holiday countdowns.
 name: PBS CleanYourTV All-in-One Manager v1.0.32
 on:
   push:
@@ -784,7 +784,7 @@ jobs:
         run: |
           python3 ../scripts/pbs-v131-launcher-patch.py
           git diff --check
-      - name: Apply PBS v1.0.32 Cinematic Glass and Dual Prayer Widget
+      - name: Apply PBS v1.0.32 Simple/Detail Prayer Widget and Hari Raya Countdown
         working-directory: source
         run: |
           python3 ../scripts/pbs-v132-launcher-patch.py
