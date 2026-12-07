@@ -79,14 +79,10 @@ edit(p,
     }''',
 "validate Manager calendar display mode")
 edit(p,
-'''        .put("show_calendar",settings.showCalendar)
+'''        .put("show_resource_center",settings.showResourceCenter)''',
+'''        .put("show_resource_center",settings.showResourceCenter)
         .put("show_netflix",settings.showNetflix)
-        .put("calendar_display_mode",settings.calendarDisplayMode)
-        .put("show_weather",settings.showWeather)''',
-'''        .put("show_calendar", settings.showCalendar)
-        .put("show_netflix", settings.showNetflix)
-        .put("calendar_display_mode", settings.calendarDisplayMode)
-        .put("show_weather", settings.showWeather)''',
+        .put("calendar_display_mode",settings.calendarDisplayMode)''',
 "send Netflix and calendar settings to TV")
 edit(p,
 '''                        "widgets_per_row" to settings.widgetsPerRow.toString(),''',
