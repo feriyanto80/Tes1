@@ -9,3 +9,5 @@ CI registration: default-branch workflow shim is now active; trigger the v1.0.32
 Retry 2: replace brittle applySkins block anchor with three exact per-line replacements; no branding or signing changes.
 
 Hotfix 1: reset HomeWidgets.java patch target after applying WidgetStyle.java edits.
+
+Hotfix 2: reload HomeWidgets.java into the patch buffer before inserting Detail renderer.
