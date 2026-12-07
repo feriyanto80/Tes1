@@ -356,6 +356,19 @@ edit(p,
     }''',
 "update second-by-second countdown for detail prayer mode")
 
+edit(p,
+'''    private int id(String name) {
+        Integer v = SKIN_IDS.get(name);
+        return v == null ? View.NO_ID : v;
+    }''',
+'''    private int id(String name) {
+        Integer v = SKIN_IDS.get(name);
+        if (v != null) return v;
+        int dynamic = activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+        return dynamic == 0 ? View.NO_ID : dynamic;
+    }''',
+"resolve ids added by the new Detail prayer layout")
+
 # Sola row sizing: detail mode gets more width than the four companion cards,
 # matching the supplied mockup while preserving the current five-card order.
 s = p.read_text()
