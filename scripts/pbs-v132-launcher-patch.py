@@ -336,6 +336,17 @@ if s.count(old) != 1:
 s = s.replace(old, new, 1)
 p.write_text(s)
 
+# The existing two-row height gate was fixed at 140dp. Honour the taller
+# Detail card so the countdown row is not clipped on Android TV.
+p = J / "HomeWidgets.java"
+edit(p,
+'''        int targetHeightDp = (primaryVisible ? 140 : 0) + ((showWeather || showResource) ? 150 : 0);''',
+'''        int primaryCardHeightDp = prefs.getBoolean(PREF_SHOW_PRAYER, true) && prayerSkinOf(activity, prefs) == 1
+                ? DETAIL_DP : ROW_DP;
+        int targetHeightDp = (primaryVisible ? primaryCardHeightDp : 0) + ((showWeather || showResource) ? 150 : 0);''',
+"size parent widget row for Detail prayer mode")
+p.write_text(s)
+
 # The detail card is intentionally self-contained: it does not change the
 # widget sequence, the logo row, or the dock/navigation code.
 xml = r'''<?xml version="1.0" encoding="utf-8"?>
@@ -552,11 +563,11 @@ edit(p,
         if (footballChanged) HomeWidgets.forgetMatches(context);''',
 "persist Manager prayer mode in shared launcher config")
 edit(p,
-'''                + "\\\\nshow_prayer=" + p.getBoolean(HomeWidgets.PREF_SHOW_PRAYER, true)
-                + "\\\\nshow_calendar="''',
-'''                + "\\\\nshow_prayer=" + p.getBoolean(HomeWidgets.PREF_SHOW_PRAYER, true)
+'''                + "\\nshow_prayer=" + p.getBoolean(HomeWidgets.PREF_SHOW_PRAYER, true)
+                + "\\nshow_calendar="''',
+'''                + "\\nshow_prayer=" + p.getBoolean(HomeWidgets.PREF_SHOW_PRAYER, true)
                 + "\\\\nprayer_display_mode=" + (HomeWidgets.prayerSkinOf(context, p) == 1 ? "detail" : "simple")
-                + "\\\\nshow_calendar="''',
+                + "\\nshow_calendar="''',
 "include prayer display mode in TV read-back")
 p.write_text(s)
 
