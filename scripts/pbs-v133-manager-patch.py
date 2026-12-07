@@ -79,8 +79,8 @@ edit(p,
     }''',
 "validate Manager calendar display mode")
 edit(p,
-'''        .put("show_resource_center",settings.showResourceCenter)''',
-'''        .put("show_resource_center",settings.showResourceCenter)
+'''        .put("widgets_per_row",settings.widgetsPerRow.coerceIn(1, 5))''',
+'''        .put("widgets_per_row",settings.widgetsPerRow.coerceIn(1, 5))
         .put("show_netflix",settings.showNetflix)
         .put("calendar_display_mode",settings.calendarDisplayMode)''',
 "send Netflix and calendar settings to TV")
