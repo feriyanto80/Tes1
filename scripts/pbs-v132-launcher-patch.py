@@ -33,7 +33,6 @@ edit(p,
 '''        this.prefs = activity.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
         this.density = res.getDisplayMetrics().density;''',
 '''        this.prefs = activity.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
-        WidgetStyle.migrateDefault(activity);
         this.density = res.getDisplayMetrics().density;''',
 "migrate widget cards to PBS Cinematic style")
 
@@ -286,6 +285,10 @@ anchor = '''    private void fillPrayerSkin(ZonedDateTime now, int[] times, int 
 if s.count(anchor) != 1:
     raise RuntimeError("Detail prayer method insertion anchor mismatch")
 s = s.replace(anchor, detail_method + anchor, 1)
+map_anchor = '        SKIN_IDS.put("bigName0", R.id.bigName0);'
+if s.count(map_anchor) != 1:
+    raise RuntimeError("Detail prayer view ID map anchor mismatch")
+s = s.replace(map_anchor, "        SKIN_IDS.put(\"detailNextName\", R.id.detailNextName);\n        SKIN_IDS.put(\"detailCountdown\", R.id.detailCountdown);\n        SKIN_IDS.put(\"detailPlace\", R.id.detailPlace);\n        SKIN_IDS.put(\"detailHijri\", R.id.detailHijri);\n        SKIN_IDS.put(\"detailRamadanDays\", R.id.detailRamadanDays);\n        SKIN_IDS.put(\"detailRamadanDate\", R.id.detailRamadanDate);\n        SKIN_IDS.put(\"detailFitriDays\", R.id.detailFitriDays);\n        SKIN_IDS.put(\"detailFitriDate\", R.id.detailFitriDate);\n        SKIN_IDS.put(\"detailAdhaDays\", R.id.detailAdhaDays);\n        SKIN_IDS.put(\"detailAdhaDate\", R.id.detailAdhaDate);\n        SKIN_IDS.put(\"detailSource\", R.id.detailSource);\n        SKIN_IDS.put(\"detailName0\", R.id.detailName0);\n        SKIN_IDS.put(\"detailName1\", R.id.detailName1);\n        SKIN_IDS.put(\"detailName2\", R.id.detailName2);\n        SKIN_IDS.put(\"detailName3\", R.id.detailName3);\n        SKIN_IDS.put(\"detailName4\", R.id.detailName4);\n        SKIN_IDS.put(\"detailTime0\", R.id.detailTime0);\n        SKIN_IDS.put(\"detailTime1\", R.id.detailTime1);\n        SKIN_IDS.put(\"detailTime2\", R.id.detailTime2);\n        SKIN_IDS.put(\"detailTime3\", R.id.detailTime3);\n        SKIN_IDS.put(\"detailTime4\", R.id.detailTime4);\n" + map_anchor, 1)
 p.write_text(s)
 
 edit(p,
@@ -479,52 +482,9 @@ xml = r'''<?xml version="1.0" encoding="utf-8"?>
 detail_path = R / "skin_prayer_detail.xml"
 detail_path.write_text(xml)
 
-# 2) PBS Cinematic glass card style from the approved mockup. It changes only
-# the widget-card background; user wallpaper and the PBS logo/header are untouched.
-p = J / "WidgetStyle.java"
-s = p.read_text()
-s = s.replace("import android.graphics.Bitmap;\n", "import android.content.Context;\nimport android.content.SharedPreferences;\nimport android.graphics.Bitmap;\n", 1)
-edit(p,
-'''    static final String BLUR = "blur", DARK = "dark", LIGHT = "light", AUTO = "auto";
-    static final String[] STYLES = {BLUR, DARK, LIGHT, AUTO};
-    static final String[] STYLE_NAMES = {"Kaca buram", "Gelap", "Terang", "Otomatis"};''',
-'''    static final String CINEMATIC = "pbs_cinematic";
-    static final String BLUR = "blur", DARK = "dark", LIGHT = "light", AUTO = "auto";
-    static final String[] STYLES = {CINEMATIC, BLUR, DARK, LIGHT, AUTO};
-    static final String[] STYLE_NAMES = {"PBS Cinematic", "Kaca buram", "Gelap", "Terang", "Otomatis"};''',
-"add PBS Cinematic widget style")
-edit(p,
-'''    static int index(String style) {''',
-'''    static void migrateDefault(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
-        if (prefs.getBoolean("pbs_cinematic_style_migrated", false)) return;
-        String old = prefs.getString(PREF_STYLE, BLUR);
-        if (old == null || BLUR.equals(old)) prefs.edit().putString(PREF_STYLE, CINEMATIC).apply();
-        prefs.edit().putBoolean("pbs_cinematic_style_migrated", true).apply();
-    }
-
-    static int index(String style) {''',
-"migrate default widget cards to Cinematic")
-edit(p,
-'''        if (AUTO.equals(s)) s = brightness(backdrop, where) > 0.5f ? DARK : LIGHT;
-        if (BLUR.equals(s) && backdrop != null) return new Frosted(backdrop, where, 20 * d, VEIL[shade] << 24, d);''',
-'''        if (CINEMATIC.equals(s)) {
-            GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xE9101B27, 0xD90A1722});
-            glass.setCornerRadius(20 * d);
-            int rim = card.getId() == R.id.prayerCard ? 0xAA36D4C8 : 0x668FA7B5;
-            glass.setStroke(Math.max(1, Math.round(d)), rim);
-            return glass;
-        }
-        if (AUTO.equals(s)) s = brightness(backdrop, where) > 0.5f ? DARK : LIGHT;
-        if (BLUR.equals(s) && backdrop != null) return new Frosted(backdrop, where, 20 * d, VEIL[shade] << 24, d);''',
-"render dark translucent Cinematic cards with teal prayer accent")
-p.write_text(s)
-
-# 3) Launcher settings exposes exactly two prayer display choices and writes the
+# 2) Launcher settings exposes exactly two prayer display choices and writes the
 # same config key that the Manager receiver updates.
 p = J / "LauncherSettingsActivity.java"
-s = p.read_text().replace("WidgetStyle.PREF_STYLE, WidgetStyle.BLUR", "WidgetStyle.PREF_STYLE, WidgetStyle.CINEMATIC")
 s = s.replace("HomeWidgets.prayerSkinOf(choices)", "HomeWidgets.prayerSkinOf(this, choices)")
 edit(p,
 '''        prayerSkin.setOnClickListener(v -> {
@@ -566,15 +526,15 @@ edit(p,
 '''                + "\\nshow_prayer=" + p.getBoolean(HomeWidgets.PREF_SHOW_PRAYER, true)
                 + "\\nshow_calendar="''',
 '''                + "\\nshow_prayer=" + p.getBoolean(HomeWidgets.PREF_SHOW_PRAYER, true)
-                + "\\\\nprayer_display_mode=" + (HomeWidgets.prayerSkinOf(context, p) == 1 ? "detail" : "simple")
+                + "\\nprayer_display_mode=" + (HomeWidgets.prayerSkinOf(context, p) == 1 ? "detail" : "simple")
                 + "\\nshow_calendar="''',
 "include prayer display mode in TV read-back")
 p.write_text(s)
 
 # 5) Version bump and source-level regression gates.
 s = G.read_text()
-s, n1 = re.subn(r"versionCode\\s+41\\b", "versionCode 42", s, count=1)
-s, n2 = re.subn(r"versionName\\s+'3\\.8\\.6'", "versionName '3.8.7'", s, count=1)
+s, n1 = re.subn(r"versionCode\s+41\b", "versionCode 42", s, count=1)
+s, n2 = re.subn(r"versionName\s+'3\.8\.6'", "versionName '3.8.7'", s, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError(f"Launcher v3.8.7 version bump mismatch: code={n1}, name={n2}")
 G.write_text(s)
@@ -590,7 +550,6 @@ checks = {
     "Manager and Launcher share pbs_prayer_display config": "pbs_prayer_display" in home and "prayer_display_mode" in manager,
     "Manager read-back reports the selected mode": "prayer_display_mode=" in manager,
     "Detail card gets extra width and height": "DETAIL_DP" in home and "1.65f" in home,
-    "PBS Cinematic dark glass style is available": "PBS Cinematic" in (J / "WidgetStyle.java").read_text() and "0xE9101B27" in (J / "WidgetStyle.java").read_text(),
     "PBS logo header source is untouched": "PT. PANCA BASWARA SAKTI" in brand and "pbs-brand-header-row" in brand,
     "Launcher v3.8.7": "versionCode 42" in G.read_text() and "3.8.7" in G.read_text(),
 }
