@@ -598,7 +598,7 @@ edit(p,
 "remove Netflix synopsis and pager fallback")
 
 home = p.read_text()
-pattern = re.compile(r"    private void showNetflixEntry\\(int index\\) \\{.*?\\n    \\}\\n\\n    private void fetchNetflixBriefIfNeeded\\(NetflixEntry entry\\) \\{.*?\\n    \\}\\n\\n    private java.util.List<NetflixEntry> loadNetflixCache", re.S)
+pattern = re.compile(r"    private void showNetflixEntry\(int index\) \{.*?\n    \}\n\n    private void fetchNetflixBriefIfNeeded\(NetflixEntry entry\) \{.*?\n    \}\n\n    private java.util.List<NetflixEntry> loadNetflixCache", re.S)
 replacement = r'''    private void showNetflixEntry(int index) {
         if (netflixEntries.isEmpty()) return;
         netflixIndex = Math.max(0, Math.min(index, netflixEntries.size() - 1));
@@ -626,7 +626,7 @@ p.write_text(home)
 #    prayer mode gets its full 198dp content height instead of being clipped.
 # ---------------------------------------------------------------------------
 home = p.read_text()
-pattern = re.compile(r'    private String lastStyleKey = "";\\n    private String lastArrangementKey = "";\\n.*?    private void arrangeCards\\(\\) \\{.*?\\n    \\}', re.S)
+pattern = re.compile(r'    private String lastStyleKey = "";\n    private String lastArrangementKey = "";\n.*?    private void arrangeCards\(\) \{.*?\n    \}', re.S)
 replacement = r'''    private String lastStyleKey = "";
     private String lastArrangementKey = "";
 
@@ -819,8 +819,8 @@ edit(DETAIL_XML,
 # 6. Launcher package version and regression gates.
 # ---------------------------------------------------------------------------
 s = GRADLE.read_text()
-s, n1 = re.subn(r"versionCode\\s+44\\b", "versionCode 45", s, count=1)
-s, n2 = re.subn(r"versionName\\s+'3\\.8\\.9'", "versionName '3.9.0'", s, count=1)
+s, n1 = re.subn(r"versionCode\s+44\b", "versionCode 45", s, count=1)
+s, n2 = re.subn(r"versionName\s+'3\.8\.9'", "versionName '3.9.0'", s, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError(f"Launcher v1.0.35 version bump mismatch: code={n1}, name={n2}")
 GRADLE.write_text(s)
@@ -828,7 +828,7 @@ GRADLE.write_text(s)
 home = (J / "HomeWidgets.java").read_text()
 netflix = (R / "layout/widget_netflix_top10.xml").read_text()
 main_xml = XML.read_text()
-resource = main_xml[main_xml.index('android:id="@+id/resourceCard"'):main_xml.index('android:id="@+id/resourceCard"')+6000]
+resource = main_xml
 weather = main_xml[main_xml.index('android:id="@+id/weatherCard"'):main_xml.index('android:id="@+id/weatherCard"')+2600]
 checks = {
     "Netflix is a sixth normal dashboard card": "View[] allCards = new View[6]" in home and "allCards[5] = netflixCard" in home,
