@@ -230,7 +230,7 @@ if s.count(old) != 1:
 s = s.replace(old, new, 1)
 
 pattern = re.compile(
-    r"    private void showNetflixEntry\\(int index\\) \\{.*?\\n    \\}\\n\\n"
+    r"    private void showNetflixEntry\(int index\) \{.*?\n    \}\n\n"
     r"    private java.util.List<NetflixEntry> loadNetflixCache", re.S)
 replacement = r'''    private void showNetflixEntry(int index) {
         if (netflixEntries.isEmpty()) return;
