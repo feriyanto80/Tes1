@@ -104,16 +104,14 @@ replacement = '''        String cctvUsername = null;
 if s.count(anchor) != 1:
     raise RuntimeError("Manager credential validation insertion anchor mismatch")
 s = s.replace(anchor, replacement, 1)
-anchor = '''        if (!e.commit()) throw new IllegalStateException("Launcher gagal menyimpan pengaturan Manager.");
-        if (footballChanged) HomeWidgets.forgetMatches(context);'''
-replacement = '''        if (!e.commit()) throw new IllegalStateException("Launcher gagal menyimpan pengaturan Manager.");
+anchor = '        if (!e.commit()) throw new IllegalStateException("Launcher gagal menyimpan pengaturan Manager.");'
+replacement = anchor + '''
         if (cctvUsername != null) {
             PbsCctvVault.saveCredentials(context, cctvUsername, cctvPassword);
             PbsCctv.credentialsUpdated();
-        }
-        if (footballChanged) HomeWidgets.forgetMatches(context);'''
+        }'''
 if s.count(anchor) != 1:
-    raise RuntimeError("TV credential vault import insertion anchor mismatch")
+    raise RuntimeError("TV credential vault commit anchor mismatch")
 s = s.replace(anchor, replacement, 1)
 old = "        if (!payload.delete()) payload.deleteOnExit();"
 if s.count(old) != 1:
