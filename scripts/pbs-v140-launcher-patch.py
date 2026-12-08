@@ -229,9 +229,11 @@ if s.count(old) != 1:
     raise RuntimeError("Netflix feed fallback anchor mismatch")
 s = s.replace(old, new, 1)
 
-pattern = re.compile(
-    r"    private void showNetflixEntry\(int index\) \{.*?\n    \}\n\n"
-    r"    private java.util.List<NetflixEntry> loadNetflixCache", re.S)
+start = s.find("    private void showNetflixEntry(int index) {")
+end = s.find("    private java.util.List<NetflixEntry> loadNetflixCache", start)
+if start < 0 or end < 0:
+    marker = s.find("showNetflixEntry")
+    raise RuntimeError("Netflix show/load anchors missing; context=" + s[max(0, marker-100):marker+500])
 replacement = r'''    private void showNetflixEntry(int index) {
         if (netflixEntries.isEmpty()) return;
         netflixIndex = Math.max(0, Math.min(index, netflixEntries.size() - 1));
@@ -289,9 +291,7 @@ replacement = r'''    private void showNetflixEntry(int index) {
     }
 
     private java.util.List<NetflixEntry> loadNetflixCache'''
-s, n = pattern.subn(replacement, s, count=1)
-if n != 1:
-    raise RuntimeError(f"Netflix poster renderer replacement mismatch: {n}")
+s = s[:start] + replacement + s[end:]
 p.write_text(s)
 
 p = J / "Badges.java"
