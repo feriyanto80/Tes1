@@ -39,7 +39,7 @@ old = 'if(i==6){Session old=session;session=null;cameras=new JSONArray();changed
 new = 'if(i==6){Session old=session;session=null;cameras=new JSONArray();PbsCctvVault.clear(a.getApplicationContext());authRetryAt=0;changed.run();if(old!=null)IO.execute(()->{try{request("/api/logout",new JSONObject(),old);}catch(Exception ignored){}});}'
 edit(old, new, "explicit logout clears secure credential vault")
 
-edit("Session s=new Session(r.cookie,csrf);session=s;registry(s);MAIN.post",
+edit("Session s=new Session(r.cookie,csrf);session=s;stage=\"REGISTRY\";registry(s);MAIN.post",
      "Session s=new Session(r.cookie,csrf);registry(s);PbsCctvVault.save(a.getApplicationContext(),u,pw,r.cookie,csrf);session=s;authRetryAt=0;MAIN.post",
      "save validated login in encrypted vault")
 
