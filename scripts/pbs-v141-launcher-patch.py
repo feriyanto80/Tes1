@@ -128,9 +128,11 @@ edit(p,
 edit(p, "Badges.show(netflixPoster, entry.posterUrl, io, main, true);",
      "Badges.show(netflixPoster, entry.posterUrl, io, main, false);",
      "remove circular Netflix placeholder")
-edit(p, "netflixPoster.setImageResource(R.drawable.badge_placeholder);",
-     "netflixPoster.setImageDrawable(null);",
-     "remove circular fallback drawable")
+edit(p, """            else
+                netflixPoster.setImageResource(R.drawable.badge_placeholder);""",
+     """            else
+                netflixPoster.setImageDrawable(null);""",
+     "remove circular Netflix fallback drawable")
 edit(p, "Badges.show(netflixPoster, result, io, main, true);",
      "Badges.show(netflixPoster, result, io, main, false);",
      "full-cover Netflix image load")
