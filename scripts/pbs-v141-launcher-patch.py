@@ -54,6 +54,7 @@ s = s.replace(anchor, anchor + '''
         });
     }
 ''', 1)
+p.write_text(s)
 edit(p,
      "        authPending = true;\n        final Context app = context.getApplicationContext();",
      "        authPending = true;\n        final int generation = authGeneration;\n        final Context app = context.getApplicationContext();",
@@ -177,13 +178,16 @@ p.write_text(s.replace("versionCode 50", "versionCode 51", 1)
 home = (J / "HomeWidgets.java").read_text()
 receiver = (J / "PbsManagerSettings.java").read_text()
 badges = (J / "Badges.java").read_text()
+netflixStart = home.find("private void showNetflixEntry(int index)")
+netflixEnd = home.find("private static boolean isNetflixArtworkUrl", netflixStart)
+netflixBlock = home[netflixStart:netflixEnd] if netflixStart >= 0 and netflixEnd > netflixStart else ""
 checks = {
     "TV imports Manager credentials into Android Keystore AES-GCM": "PbsCctvVault.saveCredentials(context, cctvUsername, cctvPassword)" in receiver,
     "TV invalidates stale in-memory sessions": "credentialsUpdated()" in (J / "PbsCctv.java").read_text(),
     "Manager plaintext payload is deleted before JSON parsing": receiver.index("payload.delete()") < receiver.index("new JSONObject(new String(payloadBytes"),
-    "Netflix poster uses CENTER_CROP": "ImageView.ScaleType.CENTER_CROP" in home,
-    "Netflix circular placeholder is removed": "netflixPoster.setImageResource(R.drawable.badge_placeholder)" not in home,
-    "Netflix image failure does not show badge placeholder": "Badges.show(netflixPoster, result, io, main, false)" in home,
+    "Netflix poster uses CENTER_CROP": "ImageView.ScaleType.CENTER_CROP" in netflixBlock,
+    "Netflix circular placeholder is removed": "setImageResource(R.drawable.badge_placeholder)" not in netflixBlock,
+    "Netflix image failure does not show badge placeholder": "Badges.show(netflixPoster, result, io, main, false)" in netflixBlock,
     "Netflix CDN has browser headers and 4MB image bound": "https://www.netflix.com/" in badges and "4 * 1024 * 1024" in badges,
     "Launcher v3.9.6": "versionCode 51" in p.read_text() and "versionName '3.9.6'" in p.read_text(),
 }
