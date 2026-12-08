@@ -290,7 +290,7 @@ replacement = r'''    private void showNetflixEntry(int index) {
         });
     }
 
-    private java.util.List<NetflixEntry> loadNetflixCache'''
+'''
 s = s[:start] + replacement + s[end:]
 p.write_text(s)
 
