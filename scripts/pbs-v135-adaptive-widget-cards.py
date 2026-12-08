@@ -427,6 +427,18 @@ for name, content in vectors.items():
 # ---------------------------------------------------------------------------
 p = J / "HomeWidgets.java"
 edit(p,
+'''    private final TextView resourceCpu, resourceRam, resourceThermal, resourceProcess;
+''',
+"",
+"remove legacy Resource Center text fields")
+
+edit(p,
+'''    private static final int NETFLIX_HEIGHT_DP = 176;
+''',
+"",
+"remove obsolete full-width Netflix height")
+
+edit(p,
 '''    private final View calCard, prayerCard, ballCard, weatherCard, resourceCard, netflixCard;
     private final View calDetail, netflixContent;
     private final TextView headerWeather, netflixRank, netflixTitle, netflixBrief, netflixPager;
@@ -733,7 +745,7 @@ replacement = r'''    private String lastStyleKey = "";
             int end = Math.min(visible.size(), start + perRow);
             int count = end - start;
             int lineHeight = rowHeights[rowIndex];
-            boolean stretchLine = stretch && count > 1;
+            boolean stretchLine = stretch && count == perRow && count > 1;
             int gravity = stretchLine ? android.view.Gravity.START
                     : align == 0 ? android.view.Gravity.START
                     : align == 1 ? android.view.Gravity.CENTER_HORIZONTAL : android.view.Gravity.END;
@@ -833,7 +845,7 @@ weather = main_xml[main_xml.index('android:id="@+id/weatherCard"'):main_xml.inde
 checks = {
     "Netflix is a sixth normal dashboard card": "View[] allCards = new View[6]" in home and "allCards[5] = netflixCard" in home,
     "Netflix obeys Widgets in a Row 1..5": "PREF_WIDGETS_PER_ROW, 3" in home and "Math.min(5" in home,
-    "Netflix lone final tile keeps normal slot width": "boolean stretchLine = stretch && count > 1" in home,
+    "Netflix lone final tile keeps normal slot width": "boolean stretchLine = stretch && count == perRow && count > 1" in home,
     "Netflix contains poster and rank only": all(x in netflix for x in ("netflixPoster", "netflixRank")) and all(x not in netflix for x in ("netflixTitle", "netflixBrief", "netflixPager")),
     "Netflix synopsis fetch is no longer called": "fetchNetflixBriefIfNeeded(entry)" not in home,
     "Detail prayer height is included in dashboard layout": "prayerSkinOf(activity, prefs) == 1 ? DETAIL_DP : ROW_DP" in home,
