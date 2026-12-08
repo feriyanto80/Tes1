@@ -40,7 +40,7 @@ new = 'if(i==6){Session old=session;session=null;cameras=new JSONArray();PbsCctv
 edit(old, new, "explicit logout clears secure credential vault")
 
 edit("Session s=new Session(r.cookie,csrf);session=s;stage=\"REGISTRY\";registry(s);MAIN.post",
-     "Session s=new Session(r.cookie,csrf);registry(s);PbsCctvVault.save(a.getApplicationContext(),u,pw,r.cookie,csrf);session=s;authRetryAt=0;MAIN.post",
+     "Session s=new Session(r.cookie,csrf);session=s;stage=\"REGISTRY\";registry(s);PbsCctvVault.save(a.getApplicationContext(),u,pw,r.cookie,csrf);authRetryAt=0;MAIN.post",
      "save validated login in encrypted vault")
 
 auth = r'''
