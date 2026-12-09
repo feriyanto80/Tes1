@@ -363,7 +363,7 @@ edit(p,
                             )''',
 '''                            OutlinedTextField(
                                 value = p2pPassword,
-                                onValueChange = { p2pPassword = it; clearP2pCredentials = false },
+                                onValueChange = { p2pPassword = it; clearP2pCredentials = false; if (it.isNotEmpty()) p2pCredentialSaved = false },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
@@ -382,6 +382,14 @@ edit(p,
                                 label = { Text("Region akun Yoosee (ID untuk Indonesia)") },
                             )''',
 "Yoosee region field")
+edit(p,
+'''                            if (p2pCredentialPresent && !clearP2pCredentials)
+                                Text("Akun Yoosee tersimpan terenkripsi di Manager. Sinkronisasi akan mengenkripsi ulang di TV.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)''',
+'''                            if (p2pCredentialSaved && !clearP2pCredentials)
+                                Text("Akun Yoosee tersimpan terenkripsi di Manager; login dan daftar kamera diproses melalui HTTPS.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)''',
+"correct saved P2P status text")
 edit(p,
 '''                            if (p2pPassword.isEmpty() &&
                                 (!p2pCredentialPresent || p2pUser != p2pUsernameSaved)) {''',
