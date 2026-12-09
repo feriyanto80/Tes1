@@ -51,14 +51,12 @@ p = J / "PbsCctv.java"
 s = p.read_text()
 old_menu = '''        String p2pAccount = PbsYooseeP2pVault.hasCredentials(a.getApplicationContext()) ? "Akun Yoosee P2P: tersimpan" : "Akun Yoosee P2P: belum diatur";
         String[] options={"Login akun viewer PBS CCTV (HLS)","Pilih kamera dari PBS CCTV","Metode koneksi","Kualitas SD / HD","Auto preview: "+(p.getBoolean(AUTO,false)?"ON":"OFF"),"Auto reconnect: "+(p.getBoolean(RETRY,true)?"ON":"OFF"),"Logout sesi CCTV",p2pAccount};'''
-new_menu = '''        String[] options={"Login akun viewer PBS CCTV (HLS)","Pilih kamera dari PBS CCTV","Metode koneksi","Kualitas SD / HD","Auto preview: "+(p.getBoolean(AUTO,false)?"ON":"OFF"),"Auto reconnect: "+(p.getBoolean(RETRY,true)?"ON":"OFF"),"Logout sesi CCTV","Yoosee Native P2P dikelola di Manager"};'''
+new_menu = '''        String[] options={"Login akun viewer PBS CCTV (HLS)","Pilih kamera dari PBS CCTV","Metode koneksi","Kualitas SD / HD","Auto preview: "+(p.getBoolean(AUTO,false)?"ON":"OFF"),"Auto reconnect: "+(p.getBoolean(RETRY,true)?"ON":"OFF"),"Logout sesi CCTV"};'''
 edit(p, old_menu, new_menu, "remove TV-side Yoosee vault menu")
 import re
-pattern = r'\s*if\(i==7\)\{error\(a,PbsYooseeP2pVault\.hasCredentials\(a\.getApplicationContext\(\)\).*?return;\}'
-replacement = '            if(i==7){error(a,"Login dan daftar kamera Yoosee dikelola melalui Manager. Native Live di TV tetap terkunci sampai SDK resmi, metadata kamera, dan first-frame terverifikasi.");return;}'
-s, count = re.subn(pattern, replacement, s, count=1, flags=re.S)
-if count != 1:
-    raise RuntimeError("Manager-owned P2P menu branch was not found uniquely")
+# The P2P menu row is removed; P2P status is shown in the TV's CCTV mode label.
+# Drop the old row handler if present.
+s, _ = re.subn(r'\s*if\(i==7\)\{error\(a,PbsYooseeP2pVault\.hasCredentials\(a\.getApplicationContext\(\)\).*?return;\}', '', s, count=1, flags=re.S)
 edit(p,
 '''if("p2p".equals(m)){status.setText(PbsYooseeP2pVault.hasCredentials(activity) ? "P2P terkunci • akun Yoosee tersimpan" : "P2P terkunci • atur akun Yoosee di Manager");return;}''',
 '''if("p2p".equals(m)){status.setText("P2P terkunci • login Yoosee dikelola di Manager; Native SDK belum terverifikasi");return;}''',
@@ -80,7 +78,7 @@ cctv = (J / "PbsCctv.java").read_text()
 checks = {
     "TV no longer stores Yoosee P2P credentials": not (J / "PbsYooseeP2pVault.java").exists() and "PbsYooseeP2pVault" not in receiver + cctv,
     "TV receiver retains HLS viewer credential bridge": "PbsCctvVault.saveCredentials(context, cctvUsername, cctvPassword)" in receiver,
-    "TV displays Manager-owned P2P status": "Yoosee Native P2P dikelola di Manager" in cctv,
+    "TV displays Manager-owned P2P status": "P2P terkunci • login Yoosee dikelola di Manager; Native SDK belum terverifikasi" in cctv,
     "Native P2P remains fail-closed": "P2P terkunci" in cctv,
     "Launcher version 3.10.1/code 56": "versionCode 56" in p.read_text() and "versionName '3.10.1'" in p.read_text(),
 }
