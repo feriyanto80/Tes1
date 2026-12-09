@@ -224,14 +224,14 @@ panel = r'''    if (p2pMode) {
                             p2pCameras = result.cameras
                             onP2pCredentialsSaved(user)
                             onP2pPasswordConsumed()
-                            p2pMessage = "Login Yoosee berhasil • kamera ditemukan: ${{result.cameras.size}"
+                            p2pMessage = "Login Yoosee berhasil • kamera ditemukan: ${result.cameras.size}"
                         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                         catch (e: Exception) {
                             p2pMessage = when (e) {
                                 is PbsP2pApiException -> if (e.code == "HTTP_404")
                                     "Backend belum mendukung P2P. Pasang PBS CCTV v0.0.20.6 terlebih dahulu."
-                                else "${{e.code}: ${{e.message ?: "Login/discovery gagal."}"
-                                else -> "LOGIN YOOSEE: ${{e.javaClass.simpleName}"
+                                else "${e.code}: ${e.message ?: "Login/discovery gagal."}"
+                                else -> "LOGIN YOOSEE: ${e.javaClass.simpleName}"
                             }
                         } finally { p2pBusy = false }
                     }
@@ -247,12 +247,12 @@ panel = r'''    if (p2pMode) {
                             p2pEmail = result.email
                             p2pCameras = result.cameras
                             p2pMessage = if (result.email.isBlank()) "Belum ada akun Yoosee yang terhubung."
-                                else "Daftar kamera dimuat • ${{result.cameras.size} kamera"
+                                else "Daftar kamera dimuat • ${result.cameras.size} kamera"
                         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                         catch (e: Exception) {
                             p2pMessage = if (e is PbsP2pApiException && e.code == "HTTP_404")
                                 "Backend belum mendukung P2P. Pasang PBS CCTV v0.0.20.6 terlebih dahulu."
-                            else "CAMERA LIST: ${{e.message ?: e.javaClass.simpleName}"
+                            else "CAMERA LIST: ${e.message ?: e.javaClass.simpleName}"
                         } finally { p2pBusy = false }
                     }
                 }) { Text("Muat Kamera") }
@@ -265,9 +265,9 @@ panel = r'''    if (p2pMode) {
                         try {
                             val result = withContext(Dispatchers.IO) { PbsYooseeP2pApi.refresh(active) }
                             p2pCameras = result.cameras
-                            p2pMessage = "Refresh berhasil • ${{result.cameras.size} kamera"
+                            p2pMessage = "Refresh berhasil • ${result.cameras.size} kamera"
                         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                        catch (e: Exception) { p2pMessage = "REFRESH: ${{e.message ?: e.javaClass.simpleName}" }
+                        catch (e: Exception) { p2pMessage = "REFRESH: ${e.message ?: e.javaClass.simpleName}" }
                         finally { p2pBusy = false }
                     }
                 }) { Text("Refresh") }
@@ -286,7 +286,7 @@ panel = r'''    if (p2pMode) {
                         p2pMessage = "Logout Yoosee berhasil. Sesi viewer HLS tetap aktif."
                         onP2pCredentialsCleared()
                     } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                    catch (e: Exception) { p2pMessage = "LOGOUT P2P: ${{e.message ?: e.javaClass.simpleName}" }
+                    catch (e: Exception) { p2pMessage = "LOGOUT P2P: ${e.message ?: e.javaClass.simpleName}" }
                     finally { p2pBusy = false }
                 }
             }) { Text("Logout Yoosee P2P") }
@@ -296,8 +296,8 @@ panel = r'''    if (p2pMode) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(camera.name, style = MaterialTheme.typography.titleSmall)
-                    Text("Device ID: ${{camera.deviceId}", style = MaterialTheme.typography.bodySmall)
-                    Text("Native P2P: ${{camera.nativeStatus}", style = MaterialTheme.typography.labelSmall)
+                    Text("Device ID: ${camera.deviceId}", style = MaterialTheme.typography.bodySmall)
+                    Text("Native P2P: ${camera.nativeStatus}", style = MaterialTheme.typography.labelSmall)
                     Text(camera.nativeMessage, style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(enabled = false, onClick = {}) { Text("Test Live P2P (terkunci)") }
@@ -309,9 +309,9 @@ panel = r'''    if (p2pMode) {
                                     val check = withContext(Dispatchers.IO) {
                                         PbsYooseeP2pApi.test(active, camera.deviceId)
                                     }
-                                    p2pMessage = "${{camera.name}: ${{check.code} — ${{check.message}"
+                                    p2pMessage = "${camera.name}: ${check.code} — ${check.message}"
                                 } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                                catch (e: Exception) { p2pMessage = "P2P CHECK: ${{e.message ?: e.javaClass.simpleName}" }
+                                catch (e: Exception) { p2pMessage = "P2P CHECK: ${e.message ?: e.javaClass.simpleName}" }
                                 finally { p2pBusy = false }
                             }
                         }) { Text("Periksa kesiapan Live") }
