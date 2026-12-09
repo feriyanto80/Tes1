@@ -235,7 +235,7 @@ old = 'card=new FrameLayout(a);card.setBackgroundColor(0xFF101820);card.setFocus
 new = ('card=new FrameLayout(a);card.setBackgroundResource(R.drawable.widget_card_bg);'
        'card.setClipToOutline(true);card.setClipChildren(true);card.setClipToPadding(true);'
        'card.setFocusable(true);')
-for path in (Path("payload/PbsCctv.java"), J / "PbsCctv.java"):
+for path in (Path("../payload/PbsCctv.java"), J / "PbsCctv.java"):
     source = path.read_text()
     if old in source:
         if source.count(old) != 1:
