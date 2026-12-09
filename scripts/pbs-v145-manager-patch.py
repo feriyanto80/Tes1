@@ -301,6 +301,10 @@ edit(p,
         p2pCredentialPresent = p2pCredentialPresent,
         onSave = onSavePbsTvSettings,''',
 "LookSheet passes separate P2P credentials")
+edit(p,
+     '''                onSavePbsTvSettings(pbsTvSettings.copy(widgetsPerRow = count)) { ok, message ->''',
+     '''                onSavePbsTvSettings(pbsTvSettings.copy(widgetsPerRow = count), p2pUsernameSaved, "", false) { ok, message ->''',
+     "LookSheet widget-row sync preserves saved P2P credentials")
 
 # Wire Manager-side encrypted vault to the existing authenticated ADB settings transfer.
 p = A / "AppRoot.kt"
