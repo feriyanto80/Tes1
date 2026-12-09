@@ -337,10 +337,19 @@ edit(p,
     var clearP2pCredentials by remember { mutableStateOf(false) }''',
 '''    var p2pPassword by remember { mutableStateOf("") }
     var p2pRegion by remember { mutableStateOf("ID") }
+    var p2pUsernameSavedState by remember(p2pUsernameSaved) { mutableStateOf(p2pUsernameSaved) }
+    var p2pCredentialSaved by remember(p2pCredentialPresent) { mutableStateOf(p2pCredentialPresent) }
     var clearP2pCredentials by remember { mutableStateOf(false) }''',
 "Yoosee region state")
 edit(p,
 '''                                value = p2pUsername,
+                                onValueChange = { p2pUsername = it; clearP2pCredentials = false },''',
+'''                                value = p2pUsername,
+                                onValueChange = { p2pUsername = it; clearP2pCredentials = false; if (it.trim() != p2pUsernameSavedState) p2pCredentialSaved = false },''',
+"reset saved P2P state when username changes")
+edit(p,
+'''                            OutlinedTextField(
+                                value = p2pPassword,
                                 onValueChange = { p2pUsername = it; clearP2pCredentials = false },''',
 '''                                value = p2pUsername,
                                 onValueChange = { p2pUsername = it; clearP2pCredentials = false; if (it.trim() != p2pUsernameSavedState) p2pCredentialSaved = false },''',
@@ -354,7 +363,7 @@ edit(p,
                                 visualTransformation = PasswordVisualTransformation(),
                                 label = { Text("Password akun Yoosee") },
                                 supportingText = {
-                                    Text(if (p2pCredentialPresent && !clearP2pCredentials)
+                                    Text(if (p2pCredentialSaved && !clearP2pCredentials)
                                         "Password sudah tersimpan; kosongkan untuk mempertahankan password saat ini."
                                         else "Masukkan password akun Yoosee. Password tidak ditampilkan kembali.")
                                 },
@@ -367,7 +376,7 @@ edit(p,
                                 visualTransformation = PasswordVisualTransformation(),
                                 label = { Text("Password akun Yoosee") },
                                 supportingText = {
-                                    Text(if (p2pCredentialPresent && !clearP2pCredentials)
+                                    Text(if (p2pCredentialSaved && !clearP2pCredentials)
                                         "Password sudah tersimpan di Manager; kosongkan untuk memakai password tersimpan."
                                         else "Masukkan password akun Yoosee. Password tidak ditampilkan kembali.")
                                 },
@@ -381,10 +390,16 @@ edit(p,
                             )''',
 "Yoosee region field")
 edit(p,
+'''                            if (p2pPassword.isEmpty() &&
+                                (!p2pCredentialPresent || p2pUser != p2pUsernameSaved)) {''',
+'''                            if (p2pPassword.isEmpty() &&
+                                (!p2pCredentialSaved || p2pUser != p2pUsernameSavedState)) {''',
+"validate current saved P2P account")
+edit(p,
 '''                            Text("Akun ini berbeda dari username/password viewer PBS CCTV untuk HLS. Kredensial dikirim hanya melalui sesi ADB Manager–TV, bukan ke server PBS.",''',
 '''                            Text("Akun ini berbeda dari username/password viewer PBS CCTV untuk HLS. Login Yoosee dikirim melalui HTTPS ke cctv.pbsgroup.id; password disimpan terenkripsi di server dan tidak dikirim ke TV melalui ADB.",''',
 "correct P2P credential transport explanation")
-delete_block = '''                            if (p2pCredentialPresent && !clearP2pCredentials) {
+delete_block = '''                            if (p2pCredentialSaved && !clearP2pCredentials) {
                                 TextButton(enabled = !busy, onClick = {
                                     p2pUsername = ""
                                     p2pPassword = ""
@@ -407,11 +422,15 @@ edit(p,
                             onP2pPasswordConsumed = { p2pPassword = "" },
                             onP2pCredentialsSaved = { user ->
                                 p2pUsername = user
+                                p2pUsernameSavedState = user
+                                p2pCredentialSaved = true
                                 p2pPassword = ""
                                 clearP2pCredentials = false
                             },
                             onP2pCredentialsCleared = {
                                 p2pUsername = ""
+                                p2pUsernameSavedState = ""
+                                p2pCredentialSaved = false
                                 p2pPassword = ""
                                 clearP2pCredentials = false
                             },
