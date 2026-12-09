@@ -228,7 +228,7 @@ edit(p,
      "add title beside Netflix rank")
 edit(p, 'android:scaleType="fitCenter"', 'android:scaleType="centerCrop"',
      "Netflix full-card poster crop")
-edit(p, '        android:src="@drawable/badge_placeholder"\n', "",
+edit(p, '            android:src="@drawable/badge_placeholder"\n', "",
      "remove round Netflix placeholder")
 edit(p,
      '''                android:maxLines="1"
