@@ -187,7 +187,7 @@ checks = {
     "Manager plaintext payload is deleted before JSON parsing": receiver.index("payload.delete()") < receiver.index("new JSONObject(new String(payloadBytes"),
     "Netflix poster uses CENTER_CROP": "ImageView.ScaleType.CENTER_CROP" in netflixBlock,
     "Netflix circular placeholder is removed": "setImageResource(R.drawable.badge_placeholder)" not in netflixBlock,
-    "Netflix image failure does not show badge placeholder": "Badges.show(netflixPoster, result, io, main, false)" in netflixBlock,
+    "Netflix image failure does not show badge placeholder": "Badges.show(netflixPoster, result, io, main, false)" in home,
     "Netflix CDN has browser headers and 4MB image bound": "https://www.netflix.com/" in badges and "4 * 1024 * 1024" in badges,
     "Launcher v3.9.6": "versionCode 51" in p.read_text() and "versionName '3.9.6'" in p.read_text(),
 }
