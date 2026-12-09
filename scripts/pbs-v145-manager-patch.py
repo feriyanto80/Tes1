@@ -135,9 +135,9 @@ edit(p,
      'label={Text("Username viewer PBS CCTV (HLS)")}',
      "explicit HLS username label")
 edit(p,
-     'pass.setHint("Password")',
-     'pass.setHint("Password viewer PBS CCTV (HLS)")',
-     "explicit HLS password hint")
+     'label={Text("Password viewer lokal")}',
+     'label={Text("Password viewer PBS CCTV (HLS)")}',
+     "explicit HLS password label")
 
 # Add a separate P2P account editor only when P2P is selected in Manager.
 p = F / "PbsTvSettingsSheet.kt"
