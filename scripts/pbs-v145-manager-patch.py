@@ -411,6 +411,15 @@ edit(p,
 ''',
 "settings payload keeps HLS and P2P credentials separate")
 
+# Manager version advances one release; the embedded Launcher has its own version track.
+version_file = Path("app/build.gradle.kts")
+version_source = version_file.read_text()
+if version_source.count("versionCode = 74") != 1 or version_source.count('versionName = "1.0.44"') != 1:
+    raise RuntimeError("Manager v1.0.44 baseline mismatch")
+version_source = version_source.replace("versionCode = 74", "versionCode = 75", 1)
+version_source = version_source.replace('versionName = "1.0.44"', 'versionName = "1.0.45"', 1)
+version_file.write_text(version_source)
+
 # Verify every call site now preserves the two independent credential domains.
 app_root = p.read_text()
 home_call = app_root[app_root.find("HomeScreen(state"):app_root.find("HomeScreen(state") + 12000]
@@ -427,6 +436,7 @@ checks = {
     "Manager keeps HLS credential keys separate": '"cctv_username"' in app_root and '"cctv_password"' in app_root,
     "Manager preserves P2P credentials during Gemini-triggered sync": "YooseeP2pCredentialsVault.read(context) else null" in app_root,
     "Manager passes P2P state to HomeScreen": "p2pUsernameSaved = p2pUsernameSaved" in home_call and "p2pCredentialPresent = p2pCredentialPresent" in home_call,
+    "Manager version 1.0.45": "versionCode = 75" in version_source and 'versionName = "1.0.45"' in version_source,
 }
 for name, ok in checks.items():
     print(("PASS: " if ok else "FAIL: ") + name)
