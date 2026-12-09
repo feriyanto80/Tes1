@@ -329,7 +329,7 @@ edit(p,
                                         PbsCctvCredentialsVault.read(context))
                                 }
                                 done(result.isSuccess, if (result.isSuccess)
-                                    "Pengaturan bola, sholat dan adzan berhasil disinkronkan ke TV."
+                                    "Pengaturan TV berhasil disinkronkan dan diverifikasi. Kredensial CCTV ikut dikirim jika sudah tersimpan di Manager."
                                 else "Pengaturan tersimpan di Manager, tetapi sinkronisasi TV gagal: " +
                                     (result.exceptionOrNull()?.message ?: "koneksi tidak tersedia"))
                             }
