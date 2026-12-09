@@ -53,10 +53,12 @@ old_menu = '''        String p2pAccount = PbsYooseeP2pVault.hasCredentials(a.get
         String[] options={"Login akun viewer PBS CCTV (HLS)","Pilih kamera dari PBS CCTV","Metode koneksi","Kualitas SD / HD","Auto preview: "+(p.getBoolean(AUTO,false)?"ON":"OFF"),"Auto reconnect: "+(p.getBoolean(RETRY,true)?"ON":"OFF"),"Logout sesi CCTV",p2pAccount};'''
 new_menu = '''        String[] options={"Login akun viewer PBS CCTV (HLS)","Pilih kamera dari PBS CCTV","Metode koneksi","Kualitas SD / HD","Auto preview: "+(p.getBoolean(AUTO,false)?"ON":"OFF"),"Auto reconnect: "+(p.getBoolean(RETRY,true)?"ON":"OFF"),"Logout sesi CCTV","Yoosee Native P2P dikelola di Manager"};'''
 edit(p, old_menu, new_menu, "remove TV-side Yoosee vault menu")
-edit(p,
-'''            if(i==7){error(a,PbsYooseeP2pVault.hasCredentials(a.getApplicationContext()) ? "Akun Yoosee P2P tersimpan terpisah dari akun viewer HLS. Native playback masih menunggu SDK resmi dan uji first-frame." : "Akun Yoosee P2P belum diatur. Masukkan username dan password Yoosee dari Manager > Pengaturan TV > P2P.");return;}''',
-'''            if(i==7){error(a,"Login dan daftar kamera Yoosee dikelola melalui Manager. Native Live di TV tetap terkunci sampai SDK resmi, metadata kamera, dan first-frame terverifikasi.");return;}''',
-"Manager-owned P2P menu message")
+import re
+pattern = r'\s*if\(i==7\)\{error\(a,PbsYooseeP2pVault\.hasCredentials\(a\.getApplicationContext\(\)\).*?return;\}'
+replacement = '            if(i==7){error(a,"Login dan daftar kamera Yoosee dikelola melalui Manager. Native Live di TV tetap terkunci sampai SDK resmi, metadata kamera, dan first-frame terverifikasi.");return;}'
+s, count = re.subn(pattern, replacement, s, count=1, flags=re.S)
+if count != 1:
+    raise RuntimeError("Manager-owned P2P menu branch was not found uniquely")
 edit(p,
 '''if("p2p".equals(m)){status.setText(PbsYooseeP2pVault.hasCredentials(activity) ? "P2P terkunci • akun Yoosee tersimpan" : "P2P terkunci • atur akun Yoosee di Manager");return;}''',
 '''if("p2p".equals(m)){status.setText("P2P terkunci • login Yoosee dikelola di Manager; Native SDK belum terverifikasi");return;}''',
