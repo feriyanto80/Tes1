@@ -458,6 +458,12 @@ p2p_payload = '''    if (clearP2pCredentials) {
         json.put("p2p_password", p2pPassword)
     }
 '''
+edit(p,
+'''                                    val p2pCredentials = if (value.cctvMode == "p2p")
+                                        YooseeP2pCredentialsVault.read(context) else null
+''',
+"",
+"do not decrypt Yoosee password for ADB sync")
 edit(p, p2p_payload,
 '''    // Yoosee P2P credentials stay in Manager and the authenticated HTTPS backend.
     // Never copy the Yoosee password into the Manager->TV ADB settings payload.
