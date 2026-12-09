@@ -97,6 +97,7 @@ edit(p,
                     }''',
      "Netflix empty-feed state without placeholder")
 
+s = p.read_text()
 start = s.find("    private void showNetflixEntry(int index) {")
 end = s.find("    private static boolean isNetflixArtworkUrl", start)
 if start < 0 or end < 0:
