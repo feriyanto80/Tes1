@@ -230,22 +230,6 @@ edit(p, 'android:scaleType="fitCenter"', 'android:scaleType="centerCrop"',
      "Netflix full-card poster crop")
 edit(p, '            android:src="@drawable/badge_placeholder"\n', "",
      "remove round Netflix placeholder")
-edit(p,
-     '''                android:maxLines="1"
-                android:ellipsize="end"
-                android:textColor="#FFFFFFFF"
-                android:textSize="20sp"''',
-     '''                android:maxLines="1"
-                android:ellipsize="end"
-                android:gravity="center_vertical"
-                android:includeFontPadding="false"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="11sp"
-                android:autoSizeMaxTextSize="16sp"
-                android:autoSizeStepGranularity="1sp"
-                android:textColor="#FFFFFFFF"
-                android:textSize="16sp"''',
-     "Netflix title auto-fit and font sizing")
 
 old = 'card=new FrameLayout(a);card.setBackgroundColor(0xFF101820);card.setFocusable(true);'
 new = ('card=new FrameLayout(a);card.setBackgroundResource(R.drawable.widget_card_bg);'
