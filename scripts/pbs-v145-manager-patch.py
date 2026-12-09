@@ -161,58 +161,58 @@ edit(p,
     var teamQuery by remember(current) { mutableStateOf(current.teamName) }''',
 "Manager P2P form state")
 
-mode_row = '''                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(draft.cctvMode == "hls", { draft = draft.copy(cctvMode = "hls") }, label = { Text("HLS") })
-                        FilterChip(draft.cctvMode == "p2p", { draft = draft.copy(cctvMode = "p2p") }, label = { Text("P2P") })
-                        FilterChip(draft.cctvMode == "auto", { draft = draft.copy(cctvMode = "auto") }, label = { Text("Auto") })
-                    }
-                    Text("CCTV Control Center", style = MaterialTheme.typography.titleMedium)'''
-mode_replacement = '''                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(draft.cctvMode == "hls", { draft = draft.copy(cctvMode = "hls") }, label = { Text("HLS") })
-                        FilterChip(draft.cctvMode == "p2p", { draft = draft.copy(cctvMode = "p2p") }, label = { Text("P2P") })
-                        FilterChip(draft.cctvMode == "auto", { draft = draft.copy(cctvMode = "auto") }, label = { Text("Auto") })
-                    }
-                    if (draft.cctvMode == "p2p") {
-                        Text("AKUN YOosee CLOUD — KHUSUS NATIVE P2P",
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        OutlinedTextField(
-                            value = p2pUsername,
-                            onValueChange = { p2pUsername = it; clearP2pCredentials = false },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            label = { Text("Username / Email akun Yoosee") },
-                        )
-                        OutlinedTextField(
-                            value = p2pPassword,
-                            onValueChange = { p2pPassword = it; clearP2pCredentials = false },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            label = { Text("Password akun Yoosee") },
-                            supportingText = {
-                                Text(if (p2pCredentialPresent && !clearP2pCredentials)
-                                    "Password sudah tersimpan; kosongkan untuk mempertahankan password saat ini."
-                                    else "Masukkan password akun Yoosee. Password tidak ditampilkan kembali.")
-                            },
-                        )
-                        if (p2pCredentialPresent && !clearP2pCredentials)
-                            Text("Akun Yoosee tersimpan terenkripsi di Manager. Sinkronisasi akan mengenkripsi ulang di TV.",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                        Text("Akun ini berbeda dari username/password viewer PBS CCTV untuk HLS. Kredensial dikirim hanya melalui sesi ADB Manager–TV, bukan ke server PBS.",
-                            style = MaterialTheme.typography.bodySmall)
-                        Text("Catatan: playback Native P2P tetap terkunci sampai izin distribusi SDK, kompatibilitas kamera, autentikasi ter-scope, dan bukti first frame terpenuhi.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (p2pCredentialPresent && !clearP2pCredentials) {
-                            TextButton(enabled = !busy, onClick = {
-                                p2pUsername = ""
-                                p2pPassword = ""
-                                clearP2pCredentials = true
-                                draft = draft.copy(cctvMode = "hls")
-                                status = "Akun Yoosee akan dihapus dari Manager dan TV saat Simpan & Sync."
-                            }) { Text("Hapus akun Yoosee tersimpan") }
+mode_row = '''                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(draft.cctvMode == "hls", { draft = draft.copy(cctvMode = "hls") }, label = { Text("HLS") })
+                            FilterChip(draft.cctvMode == "p2p", { draft = draft.copy(cctvMode = "p2p") }, label = { Text("P2P") })
+                            FilterChip(draft.cctvMode == "auto", { draft = draft.copy(cctvMode = "auto") }, label = { Text("Auto") })
                         }
-                    }
-                    Text("CCTV Control Center", style = MaterialTheme.typography.titleMedium)'''
+                        Text("CCTV Control Center", style = MaterialTheme.typography.titleMedium)'''
+mode_replacement = '''                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(draft.cctvMode == "hls", { draft = draft.copy(cctvMode = "hls") }, label = { Text("HLS") })
+                            FilterChip(draft.cctvMode == "p2p", { draft = draft.copy(cctvMode = "p2p") }, label = { Text("P2P") })
+                            FilterChip(draft.cctvMode == "auto", { draft = draft.copy(cctvMode = "auto") }, label = { Text("Auto") })
+                        }
+                        if (draft.cctvMode == "p2p") {
+                            Text("AKUN YOosee CLOUD — KHUSUS NATIVE P2P",
+                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            OutlinedTextField(
+                                value = p2pUsername,
+                                onValueChange = { p2pUsername = it; clearP2pCredentials = false },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("Username / Email akun Yoosee") },
+                            )
+                            OutlinedTextField(
+                                value = p2pPassword,
+                                onValueChange = { p2pPassword = it; clearP2pCredentials = false },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                label = { Text("Password akun Yoosee") },
+                                supportingText = {
+                                    Text(if (p2pCredentialPresent && !clearP2pCredentials)
+                                        "Password sudah tersimpan; kosongkan untuk mempertahankan password saat ini."
+                                        else "Masukkan password akun Yoosee. Password tidak ditampilkan kembali.")
+                                },
+                            )
+                            if (p2pCredentialPresent && !clearP2pCredentials)
+                                Text("Akun Yoosee tersimpan terenkripsi di Manager. Sinkronisasi akan mengenkripsi ulang di TV.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            Text("Akun ini berbeda dari username/password viewer PBS CCTV untuk HLS. Kredensial dikirim hanya melalui sesi ADB Manager–TV, bukan ke server PBS.",
+                                style = MaterialTheme.typography.bodySmall)
+                            Text("Catatan: playback Native P2P tetap terkunci sampai izin distribusi SDK, kompatibilitas kamera, autentikasi ter-scope, dan bukti first frame terpenuhi.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (p2pCredentialPresent && !clearP2pCredentials) {
+                                TextButton(enabled = !busy, onClick = {
+                                    p2pUsername = ""
+                                    p2pPassword = ""
+                                    clearP2pCredentials = true
+                                    draft = draft.copy(cctvMode = "hls")
+                                    status = "Akun Yoosee akan dihapus dari Manager dan TV saat Simpan & Sync."
+                                }) { Text("Hapus akun Yoosee tersimpan") }
+                            }
+                        }
+                        Text("CCTV Control Center", style = MaterialTheme.typography.titleMedium)'''
 if p.read_text().count(mode_row) != 1:
     raise RuntimeError("P2P mode row anchor mismatch")
 p.write_text(p.read_text().replace(mode_row, mode_replacement, 1))
