@@ -448,11 +448,6 @@ edit(p,
                             },
                         )''',
 "wire P2P account and camera panel")
-edit(p,
-'''                            "Pengaturan TV berhasil disinkronkan. Akun Yoosee P2P tersimpan terpisah dari login HLS."''',
-'''                            "Pengaturan TV tersinkron. Kredensial Yoosee tetap di Manager; gunakan Login Yoosee untuk autentikasi dan discovery."''',
-"clarify save is not Yoosee login")
-
 p = A / "AppRoot.kt"
 p2p_payload = '''    if (clearP2pCredentials) {
         require(settings.cctvMode != "p2p") { "Pilih HLS sebelum menghapus akun Yoosee P2P." }
