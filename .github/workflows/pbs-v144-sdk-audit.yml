@@ -1,0 +1,40 @@
+name: PBS v144 Android SDK static preflight (no APK)
+on:
+  push:
+    branches: [pbs-cleanyourtv-allinone-v144]
+    paths:
+      - '.github/workflows/pbs-v144-sdk-audit.yml'
+      - 'scripts/pbs-v144-sdk-audit.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sdk-static-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch pinned public SDK candidate for static inspection only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/sdk-src"
+          git -C "$RUNNER_TEMP/sdk-src" fetch --no-tags --depth=1 https://github.com/GWTimes/IoTVideo-Android.git 0e8ae768843018f7d46194f715f9bd46f4a79fb6
+          git -C "$RUNNER_TEMP/sdk-src" show FETCH_HEAD:app/libs/iotvideo-release.aar > "$RUNNER_TEMP/iotvideo-release.aar"
+      - name: Inspect ZIP, ELF ABI and Java public API without loading SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/pbs-v144-sdk-audit.py "$RUNNER_TEMP/iotvideo-release.aar" | tee sdk-static-audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PBS-v144-SDK-Static-Audit
+          path: sdk-static-audit.json
+          if-no-files-found: error
+          retention-days: 14
