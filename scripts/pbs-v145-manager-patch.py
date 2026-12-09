@@ -271,11 +271,11 @@ edit(p,
 "HomeScreen P2P callback contract")
 edit(p,
 '''        pbsTvSettings, geminiApiKeyPresent, onSavePbsTvSettings, onSaveGeminiApiKey, onPickAdzan, onUseOnlineAdzan,
-        onRequestLocationPermission,
+        onRequestLocationPermission, onPickLogo, onSaveLogo,
 ''',
 '''        pbsTvSettings, geminiApiKeyPresent, p2pUsernameSaved, p2pCredentialPresent,
         onSavePbsTvSettings, onSaveGeminiApiKey, onPickAdzan, onUseOnlineAdzan,
-        onRequestLocationPermission,
+        onRequestLocationPermission, onPickLogo, onSaveLogo,
 ''',
 "HomeScreen forwards P2P credential state")
 
