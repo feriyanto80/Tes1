@@ -104,10 +104,10 @@ internal fun PbsCameraDiscovery(selectedId: String, onSelect: (String)->Unit) {
     val scope=rememberCoroutineScope()
 
     Text("Server: $CCTV_BASE", style=MaterialTheme.typography.bodySmall)
-    Text("Akun ini hanya untuk PBS CCTV HLS/discovery. Kredensial Yoosee P2P dimasukkan terpisah pada mode P2P.",style=MaterialTheme.typography.bodySmall)
+    Text("PBS Central ID: pairing SSO belum tersedia. Gunakan akun viewer lokal untuk discovery.",style=MaterialTheme.typography.bodySmall)
     if(session==null) {
-        OutlinedTextField(username,{username=it},label={Text("Username viewer PBS CCTV (HLS)")},singleLine=true,enabled=!busy)
-        OutlinedTextField(password,{password=it},label={Text("Password viewer PBS CCTV (HLS)")},singleLine=true,enabled=!busy,visualTransformation=PasswordVisualTransformation())
+        OutlinedTextField(username,{username=it},label={Text("Username viewer lokal")},singleLine=true,enabled=!busy)
+        OutlinedTextField(password,{password=it},label={Text("Password viewer lokal")},singleLine=true,enabled=!busy,visualTransformation=PasswordVisualTransformation())
         Button(enabled=!busy && username.isNotBlank() && password.isNotEmpty(),onClick={
             val u=username.trim()
             val p=password
