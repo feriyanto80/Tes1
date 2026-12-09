@@ -340,6 +340,12 @@ edit(p,
     var clearP2pCredentials by remember { mutableStateOf(false) }''',
 "Yoosee region state")
 edit(p,
+'''                                value = p2pUsername,
+                                onValueChange = { p2pUsername = it; clearP2pCredentials = false },''',
+'''                                value = p2pUsername,
+                                onValueChange = { p2pUsername = it; clearP2pCredentials = false; if (it.trim() != p2pUsernameSavedState) p2pCredentialSaved = false },''',
+"reset saved P2P state when username changes")
+edit(p,
 '''                            OutlinedTextField(
                                 value = p2pPassword,
                                 onValueChange = { p2pPassword = it; clearP2pCredentials = false },
