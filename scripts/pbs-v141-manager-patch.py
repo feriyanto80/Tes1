@@ -183,8 +183,8 @@ edit(p, """                                    syncPbsTvSettings(graph, TvId(key
 edit(p, "                                    syncPbsTvSettings(graph, TvId(key.tvId), updated, value, model)",
      "                                    syncPbsTvSettings(graph, TvId(key.tvId), updated, value, model, PbsCctvCredentialsVault.read(context))",
      "include CCTV credentials in Gemini-triggered sync")
-edit(p, '"Pengaturan bola, sholat dan adzan berhasil disinkronkan ke TV."',
-     '"Pengaturan TV berhasil disinkronkan. Kredensial CCTV ikut dikirim jika sudah tersimpan di Manager."',
+edit(p, '"Pengaturan berhasil disinkronkan dan diverifikasi di TV: widget sholat, kalender, bola, cuaca dan Resource Center."',
+     '"Pengaturan TV berhasil disinkronkan dan diverifikasi. Kredensial CCTV ikut dikirim jika sudah tersimpan di Manager."',
      "sync success status")
 edit(p, """    geminiKey: String,
     geminiModel: String,
