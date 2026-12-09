@@ -1,0 +1,5 @@
+PBS CleanYourTV v1.0.44 cumulative release build trigger.
+Baseline: v1.0.43.
+Manager target: id.pbsgroup.cleanyourtv.manager 1.0.44 / versionCode 74.
+Launcher target: com.gathin.tvhome 3.9.9 / versionCode 54.
+P2P remains a capability gate until SDK redistribution authorization, camera-family compatibility, camera-scoped session issuance and first-frame proof are complete. HLS remains the operational playback engine.
