@@ -350,20 +350,13 @@ edit(p,
 edit(p,
 '''                            OutlinedTextField(
                                 value = p2pPassword,
-                                onValueChange = { p2pUsername = it; clearP2pCredentials = false },''',
-'''                                value = p2pUsername,
-                                onValueChange = { p2pUsername = it; clearP2pCredentials = false; if (it.trim() != p2pUsernameSavedState) p2pCredentialSaved = false },''',
-"reset saved P2P state when username changes")
-edit(p,
-'''                            OutlinedTextField(
-                                value = p2pPassword,
                                 onValueChange = { p2pPassword = it; clearP2pCredentials = false },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
                                 label = { Text("Password akun Yoosee") },
                                 supportingText = {
-                                    Text(if (p2pCredentialSaved && !clearP2pCredentials)
+                                    Text(if (p2pCredentialPresent && !clearP2pCredentials)
                                         "Password sudah tersimpan; kosongkan untuk mempertahankan password saat ini."
                                         else "Masukkan password akun Yoosee. Password tidak ditampilkan kembali.")
                                 },
@@ -396,10 +389,21 @@ edit(p,
                                 (!p2pCredentialSaved || p2pUser != p2pUsernameSavedState)) {''',
 "validate current saved P2P account")
 edit(p,
+'''                        val passwordToSave = p2pPassword
+                        p2pPassword = ""''',
+'''                        val passwordToSave = p2pPassword
+                        if (passwordToSave.isNotEmpty()) {
+                            p2pCredentialSaved = true
+                            p2pUsernameSavedState = p2pUser
+                        }
+                        p2pPassword = ""''',
+"update local saved state after settings save")
+
+edit(p,
 '''                            Text("Akun ini berbeda dari username/password viewer PBS CCTV untuk HLS. Kredensial dikirim hanya melalui sesi ADB Manager–TV, bukan ke server PBS.",''',
 '''                            Text("Akun ini berbeda dari username/password viewer PBS CCTV untuk HLS. Login Yoosee dikirim melalui HTTPS ke cctv.pbsgroup.id; password disimpan terenkripsi di server dan tidak dikirim ke TV melalui ADB.",''',
 "correct P2P credential transport explanation")
-delete_block = '''                            if (p2pCredentialSaved && !clearP2pCredentials) {
+delete_block = '''                            if (p2pCredentialPresent && !clearP2pCredentials) {
                                 TextButton(enabled = !busy, onClick = {
                                     p2pUsername = ""
                                     p2pPassword = ""
