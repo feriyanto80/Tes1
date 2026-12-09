@@ -270,10 +270,12 @@ edit(p,
         { _, _, _, _, done -> done(false, "Sinkronisasi pengaturan TV belum tersedia.") },''',
 "HomeScreen P2P callback contract")
 edit(p,
-'''        pbsTvSettings, geminiApiKeyPresent, onSavePbsTvSettings, onSaveGeminiApiKey, onPickAdzan,
+'''        pbsTvSettings, geminiApiKeyPresent, onSavePbsTvSettings, onSaveGeminiApiKey, onPickAdzan, onUseOnlineAdzan,
+        onRequestLocationPermission,
 ''',
 '''        pbsTvSettings, geminiApiKeyPresent, p2pUsernameSaved, p2pCredentialPresent,
-        onSavePbsTvSettings, onSaveGeminiApiKey, onPickAdzan,
+        onSavePbsTvSettings, onSaveGeminiApiKey, onPickAdzan, onUseOnlineAdzan,
+        onRequestLocationPermission,
 ''',
 "HomeScreen forwards P2P credential state")
 
@@ -422,7 +424,7 @@ version_file.write_text(version_source)
 
 # Verify every call site now preserves the two independent credential domains.
 app_root = p.read_text()
-home_call = app_root[app_root.find("HomeScreen(state"):app_root.find("HomeScreen(state") + 12000]
+home_call = app_root
 sheet = (F / "PbsTvSettingsSheet.kt").read_text()
 discovery = (F / "PbsCameraDiscovery.kt").read_text()
 checks = {
