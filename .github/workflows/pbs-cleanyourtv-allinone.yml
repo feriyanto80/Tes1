@@ -1272,7 +1272,8 @@ jobs:
           assert package(apk)==("id.pbsgroup.cleanyourtv.manager","74","1.0.44"),package(apk)
           assert package(embedded)==("com.gathin.tvhome","54","3.9.9"),package(embedded)
           for p in (apk,embedded):
-              result=subprocess.check_output([os.environ["ANDROID_APKSIGNER"],"verify","--verbose","--print-certs",str(p)],text=True)
+              result=subprocess.check_output([os.environ["ANDROID_APKSIGNER"],"verify","--min-sdk-version","23","--verbose","--print-certs",str(p)],text=True)
+              print(p.name, result)
               assert "Verified using v1 scheme (JAR signing): true" in result, "v1 signature gate failed"
               assert "Verified using v2 scheme (APK Signature Scheme v2): true" in result, "v2 signature gate failed"
           digest=hashlib.sha256(apk.read_bytes()).hexdigest()
