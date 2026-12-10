@@ -1294,7 +1294,7 @@ jobs:
               assert "Verified using v1 scheme (JAR signing): true" in result, "v1 signature gate failed"
               assert "Verified using v2 scheme (APK Signature Scheme v2): true" in result, "v2 signature gate failed"
           digest=hashlib.sha256(apk.read_bytes()).hexdigest()
-          Path("output/SHA256SUMS.txt").write_text(f"{digest}  {apk.name}\\n")
+          Path("output/SHA256SUMS.txt").write_text(f"{digest}  {apk.name}\n")
           print("PASS: Manager package/version, embedded Launcher package/version, ZIP integrity, v1/v2 signatures")
           print("Manager APK bytes:",apk.stat().st_size)
           print("Manager APK SHA-256:",digest)
