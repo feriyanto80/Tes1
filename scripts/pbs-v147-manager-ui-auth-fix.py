@@ -230,12 +230,13 @@ version.write_text(vs.replace("versionCode = 76", "versionCode = 77", 1)
 sheet = (F / "PbsTvSettingsSheet.kt").read_text()
 discovery = (F / "PbsCameraDiscovery.kt").read_text()
 api = (F / "PbsYooseeP2pApi.kt").read_text()
+print("DEBUG P2P visibility tokens:", discovery.count("p2pMode"), discovery.count("if (!p2pMode)"), discovery.count("if (p2pMode)"))
 checks = {
-    "P2P selection renders P2P form and no HLS discovery component": 'if (draft.cctvMode == "p2p")' in sheet and 'PbsCameraDiscovery(\n                            selectedId' in sheet,
-    "HLS/Auto selection renders only HLS discovery component": 'PbsCameraDiscovery(draft.cctvCameraId)' in sheet,
-    "HLS controls are hidden in P2P mode": 'if (!p2pMode)' in discovery and 'if (p2pMode)' in discovery,
+    "P2P selection renders P2P-only discovery branch": 'if (draft.cctvMode == "p2p") {' in sheet and 'p2pMode = true' in sheet,
+    "HLS/Auto selection renders HLS discovery branch": 'PbsCameraDiscovery(draft.cctvCameraId)' in sheet and '} else {' in sheet,
+    "HLS controls are hidden in P2P mode": 'if (!p2pMode) {' in discovery and 'if (p2pMode) {' in discovery,
     "P2P actions are stacked full-width": 'Column(verticalArrangement = Arrangement.spacedBy(8.dp))' in discovery and discovery.count('modifier = Modifier.fillMaxWidth(), enabled = !p2pBusy') >= 3,
-    "P2P runtime is checked before login": "requireP2pRuntime()" in api and '"/pbs-ready"' in api,
+    "P2P runtime is checked before login": "requireP2pRuntime()" in api and '"$BASE/pbs-ready"' in api,
     "Administrator required is mapped to backend deployment mismatch": "P2P_ENDPOINT_NOT_DEPLOYED" in api and "jangan ubah role akun menjadi administrator" in api,
     "Manager version 1.0.47/code 77": "versionCode = 77" in version.read_text() and 'versionName = "1.0.47"' in version.read_text(),
 }
