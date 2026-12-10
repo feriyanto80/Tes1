@@ -97,6 +97,7 @@ if s.count(tail_start) != 1 or s.count(tail_end) != 1:
 a = s.index(tail_start)
 b = s.index(tail_end, a) + len(tail_end)
 s = s[:a] + '    if (!p2pMode) {\n' + s[a:b] + '\n    }' + s[b:]
+p.write_text(s)
 
 # A missing PBS session is not an administrator requirement. The PBS viewer
 # session is restored silently from Manager's encrypted vault when available.
