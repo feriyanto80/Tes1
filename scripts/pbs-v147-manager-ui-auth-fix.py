@@ -71,9 +71,10 @@ new_call = '''                        if (draft.cctvMode == "p2p") {
                                 },
                             )
                         } else {
-                            PbsCameraDiscovery(draft.cctvCameraId) {
-                                draft = draft.copy(cctvCameraId = it)
-                            }
+                            PbsCameraDiscovery(
+                                selectedId = draft.cctvCameraId,
+                                onSelect = { draft = draft.copy(cctvCameraId = it) },
+                            )
                         }'''
 edit(p, old_call, new_call, "render only the selected CCTV authentication mode")
 
@@ -234,7 +235,7 @@ api = (F / "PbsYooseeP2pApi.kt").read_text()
 print("DEBUG P2P visibility tokens:", discovery.count("p2pMode"), discovery.count("if (!p2pMode)"), discovery.count("if (p2pMode)"))
 checks = {
     "P2P selection renders P2P-only discovery branch": 'if (draft.cctvMode == "p2p") {' in sheet and 'p2pMode = true' in sheet,
-    "HLS/Auto selection renders HLS discovery branch": 'PbsCameraDiscovery(draft.cctvCameraId)' in sheet and '} else {' in sheet,
+    "HLS/Auto selection renders HLS discovery branch": 'PbsCameraDiscovery(\n                                selectedId = draft.cctvCameraId,\n                                onSelect = { draft = draft.copy(cctvCameraId = it) },' in sheet and '} else {' in sheet,
     "HLS controls are hidden in P2P mode": 'if (!p2pMode) {' in discovery and 'if (p2pMode) {' in discovery,
     "P2P actions are stacked full-width": 'Column(verticalArrangement = Arrangement.spacedBy(8.dp))' in discovery and discovery.count('modifier = Modifier.fillMaxWidth(), enabled = !p2pBusy') >= 3,
     "P2P runtime is checked before login": "requireP2pRuntime()" in api and '"$BASE/pbs-ready"' in api,
