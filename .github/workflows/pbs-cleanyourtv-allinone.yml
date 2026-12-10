@@ -1,8 +1,8 @@
-# PBS v1.0.46 cumulative: separate Yoosee P2P credentials with HLS preserved.
-name: PBS CleanYourTV All-in-One Manager v1.0.46 (HLS-preserving CCTV, native P2P capability gate)
+# PBS v1.0.47 cumulative: separate Yoosee P2P credentials with HLS preserved.
+name: PBS CleanYourTV All-in-One Manager v1.0.47 (HLS-preserving CCTV, native P2P capability gate)
 on:
   push:
-    branches: [pbs-cleanyourtv-allinone-v141, pbs-cleanyourtv-allinone-v142, pbs-cleanyourtv-allinone-v143, pbs-cleanyourtv-allinone-v144, pbs-cleanyourtv-allinone-v145, pbs-cleanyourtv-allinone-v146]
+    branches: [pbs-cleanyourtv-allinone-v141, pbs-cleanyourtv-allinone-v142, pbs-cleanyourtv-allinone-v143, pbs-cleanyourtv-allinone-v144, pbs-cleanyourtv-allinone-v145, pbs-cleanyourtv-allinone-v146, pbs-cleanyourtv-allinone-v147]
   workflow_dispatch:
 permissions:
   contents: read
@@ -1079,15 +1079,20 @@ jobs:
           python3 ../scripts/pbs-v143-manager-version.py
           python3 ../scripts/pbs-v144-manager-version.py
           git diff --check
-      - name: Apply PBS v1.0.46 Manager separate Yoosee P2P credentials
+      - name: Apply PBS v1.0.47 Manager separate Yoosee P2P credentials
         working-directory: manager
         run: |
           python3 ../scripts/pbs-v145-manager-patch.py
           git diff --check
-      - name: Apply PBS v1.0.46 Manager Yoosee HTTPS authentication and camera discovery
+      - name: Apply PBS v1.0.47 Manager Yoosee HTTPS authentication and camera discovery
         working-directory: manager
         run: |
           python3 ../scripts/pbs-v146-manager-patch.py
+          git diff --check
+      - name: Apply PBS v1.0.47 exclusive HLS/P2P UI and backend runtime diagnostics
+        working-directory: manager
+        run: |
+          python3 ../scripts/pbs-v147-manager-ui-auth-fix.py
           git diff --check
       - name: Locate installed SDK and prepare API 37
         run: |
@@ -1210,7 +1215,7 @@ jobs:
           p.write_text(s.replace('applicationId = "tv.cleanyour.app"','applicationId = "id.pbsgroup.cleanyourtv.manager"'))
           p=manager/'app/build.gradle.kts'
           s=p.read_text()
-          assert 'versionCode = 76' in s and 'versionName = "1.0.46"' in s
+          assert 'versionCode = 77' in s and 'versionName = "1.0.46"' in s
           p.write_text(s)
           # Distinguish this unofficial phone build from the original.
           for p in (manager/'app/src/main/res').glob('values*/strings.xml'):
@@ -1237,12 +1242,12 @@ jobs:
           APK=manager/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
           test -s "$APK"
           "$ANDROID_ZIPALIGN" -f -p 4 "$APK" /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" sign --v1-signing-enabled true --v2-signing-enabled true --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.46.apk /tmp/manager-aligned.apk
-          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.46.apk
+          "$ANDROID_APKSIGNER" sign --v1-signing-enabled true --v2-signing-enabled true --ks signing/manager-release.jks --ks-pass "pass:$PBS_MANAGER_KEYSTORE_PASSWORD" --key-pass "pass:$PBS_MANAGER_KEY_PASSWORD" --ks-key-alias "$PBS_MANAGER_KEY_ALIAS" --out output/PBS-CleanYourTV-Manager-Full-v1.0.47.apk /tmp/manager-aligned.apk
+          "$ANDROID_APKSIGNER" verify --print-certs output/PBS-CleanYourTV-Manager-Full-v1.0.47.apk
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib
-          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.46.apk')
+          p=Path('output/PBS-CleanYourTV-Manager-Full-v1.0.47.apk')
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               assert 'tv/cleanyour/core/planner/home-helper' in z.namelist(), 'Home Helper marker absent'
@@ -1262,15 +1267,15 @@ jobs:
                   assert data==expected,asset
               print('All six bundled assets verified',p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
           PY
-      - name: Verify v1.0.46 packages, embedded launcher, signatures and SHA-256
+      - name: Verify v1.0.47 packages, embedded launcher, signatures and SHA-256
         env:
-          APK: output/PBS-CleanYourTV-Manager-Full-v1.0.46.apk
+          APK: output/PBS-CleanYourTV-Manager-Full-v1.0.47.apk
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
           import hashlib, re, subprocess, zipfile, os
-          apk=Path("output/PBS-CleanYourTV-Manager-Full-v1.0.46.apk")
+          apk=Path("output/PBS-CleanYourTV-Manager-Full-v1.0.47.apk")
           assert apk.is_file() and apk.stat().st_size>1000000
           with zipfile.ZipFile(apk) as z:
               assert z.testzip() is None, "Manager APK ZIP integrity failure"
@@ -1281,7 +1286,7 @@ jobs:
               m=re.search(r"^package:\s+name='([^']+)'\s+versionCode='([^']+)'\s+versionName='([^']+)'",text,re.M)
               assert m, text[:500]
               return m.groups()
-          assert package(apk)==("id.pbsgroup.cleanyourtv.manager","76","1.0.46"),package(apk)
+          assert package(apk)==("id.pbsgroup.cleanyourtv.manager","77","1.0.47"),package(apk)
           assert package(embedded)==("com.gathin.tvhome","56","3.10.1"),package(embedded)
           for p in (apk,embedded):
               result=subprocess.check_output([os.environ["ANDROID_APKSIGNER"],"verify","--min-sdk-version","23","--verbose","--print-certs",str(p)],text=True)
@@ -1296,6 +1301,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PBS-CleanYourTV-Manager-Full-v1.0.46
+          name: PBS-CleanYourTV-Manager-Full-v1.0.47
           path: output/*
           if-no-files-found: error
